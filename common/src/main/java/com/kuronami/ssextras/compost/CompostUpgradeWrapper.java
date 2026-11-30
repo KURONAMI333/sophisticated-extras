@@ -1,0 +1,104 @@
+package com.kuronami.ssextras.compost;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ComposterBlock;
+import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
+import net.p3pp3rf1y.sophisticatedstorage.block.StorageWrapper;
+import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.FilterLogic;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.IFilteredUpgrade;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.ITickableUpgrade;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeWrapperBase;
+
+import java.util.function.Consumer;
+
+public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrapper, CompostUpgradeItem>
+        implements ITickableUpgrade, IFilteredUpgrade {
+
+    public static final int MAX_STAGE = 7;
+
+    private static final int TICKS_PER_ACTION = 8;
+    private static final String STAGE_TAG = "compost_stage";
+
+    private final FilterLogic filterLogic;
+    private int ticks;
+
+    public CompostUpgradeWrapper(IStorageWrapper storageWrapper, ItemStack upgrade,
+                                 Consumer<ItemStack> upgradeSaveHandler) {
+        super(storageWrapper, upgrade, upgradeSaveHandler);
+        this.filterLogic = CompostHostAccess.newFilterLogic(
+                upgrade, upgradeSaveHandler, upgradeItem.getFilterSlotCount());
+        if (!filterLogic.isAllowList()) {
+            filterLogic.setAllowList(true);
+        }
+    }
+
+    @Override
+    public FilterLogic getFilterLogic() {
+        return filterLogic;
+    }
+
+    public int getStage() {
+        CompoundTag data = upgrade.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return data.getInt(STAGE_TAG);
+    }
+
+    private void setStage(int stage) {
+        CustomData data = upgrade.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        CompoundTag tag = data.copyTag();
+        tag.putInt(STAGE_TAG, stage);
+        upgrade.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        save();
+    }
+
+    @Override
+    public void tick(Entity entity, Level level, BlockPos pos) {
+        if (level == null || level.isClientSide || !isEnabled()) {
+            return;
+        }
+        if (++ticks < TICKS_PER_ACTION) {
+            return;
+        }
+        ticks = 0;
+
+        if (CompostHostAccess.isFilterEmpty(filterLogic)) {
+            return;
+        }
+
+        InventoryHandler inventory = storageWrapper.getInventoryHandler();
+        int slots = ((StorageWrapper) storageWrapper).getNumberOfInventorySlots();
+        int stage = getStage();
+        if (stage >= MAX_STAGE) {
+            ItemStack remainder = CompostHostAccess.insert(inventory, new ItemStack(Items.BONE_MEAL));
+            if (remainder.isEmpty()) {
+                setStage(0);
+            }
+            return;
+        }
+
+        for (int slot = 0; slot < slots; slot++) {
+            ItemStack stack = CompostHostAccess.stackInSlot(inventory, slot);
+            if (stack.isEmpty() || !filterLogic.matchesFilter(stack)) {
+                continue;
+            }
+            Float chance = ComposterBlock.COMPOSTABLES.get(stack.getItem());
+            if (chance == null) {
+                continue;
+            }
+            if (CompostHostAccess.extract(inventory, slot).isEmpty()) {
+                continue;
+            }
+            if (level.random.nextFloat() < chance) {
+                setStage(stage + 1);
+            }
+            return;
+        }
+    }
+}

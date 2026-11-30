@@ -2,6 +2,7 @@ package com.kuronami.ssextras;
 
 
 import com.kuronami.ssextras.autodisplay.AutoDisplayFeature;
+import com.kuronami.ssextras.compost.NeoForgeCompostItems;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -18,6 +19,8 @@ public class Ssextras {
 
         // 中身の変更は Mixin がキューに積み、tick の終わりにまとめて表示へ反映する。
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> AutoDisplayFeature.endServerTick());
+
+        NeoForgeCompostItems.register(eventBus);
 
         CommonClass.init();
     }

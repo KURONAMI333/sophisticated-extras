@@ -17,6 +17,9 @@
     "entrypoints": {
         "main": [
             "com.kuronami.ssextras.Ssextras"
+        ],
+        "client": [
+            "com.kuronami.ssextras.compost.FabricCompostClient"
         ]
     },
     "mixins": [

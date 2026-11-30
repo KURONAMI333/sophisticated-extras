@@ -1,0 +1,163 @@
+package com.kuronami.ssextras.gametest;
+
+import com.kuronami.ssextras.Constants;
+import com.kuronami.ssextras.compost.CompostUpgradeItem;
+import com.kuronami.ssextras.compost.CompostUpgradeWrapper;
+import com.kuronami.ssextras.compost.NeoForgeCompostItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.ComposterBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
+import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
+
+import java.util.List;
+
+@GameTestHolder(Constants.MOD_ID)
+public class CompostUpgradeGameTests {
+
+    private static final BlockPos POS = new BlockPos(1, 1, 1);
+
+    private static StorageBlockEntity place(GameTestHelper helper) {
+        helper.setBlock(POS, ModBlocks.CHEST.get());
+        BlockEntity blockEntity = helper.getBlockEntity(POS);
+        if (!(blockEntity instanceof StorageBlockEntity storage)) {
+            throw new IllegalStateException("no storage block entity");
+        }
+        ItemStack remainder = storage.getStorageWrapper().getUpgradeHandler()
+                .insertItem(0, new ItemStack(NeoForgeCompostItems.COMPOST_UPGRADE.get()), false);
+        if (!remainder.isEmpty()) {
+            throw new IllegalStateException("could not insert the compost upgrade");
+        }
+        return storage;
+    }
+
+    private static CompostUpgradeWrapper wrapper(StorageBlockEntity storage) {
+        List<CompostUpgradeWrapper> wrappers = storage.getStorageWrapper().getUpgradeHandler()
+                .getTypeWrappers(CompostUpgradeItem.TYPE);
+        return wrappers.isEmpty() ? null : wrappers.get(0);
+    }
+
+    private static void filter(StorageBlockEntity storage, Item item) {
+        CompostUpgradeWrapper wrapper = wrapper(storage);
+        if (wrapper == null) {
+            throw new IllegalStateException("no compost upgrade wrapper");
+        }
+        wrapper.getFilterLogic().getFilterHandler().setStackInSlot(0, new ItemStack(item));
+    }
+
+    private static void put(StorageBlockEntity storage, int slot, Item item, int count) {
+        ItemStack remainder = storage.getStorageWrapper().getInventoryHandler()
+                .insertItem(slot, new ItemStack(item, count), false);
+        if (!remainder.isEmpty()) {
+            throw new IllegalStateException("could not put " + count + " of " + item + " in slot " + slot);
+        }
+    }
+
+    private static int count(StorageBlockEntity storage, Item item) {
+        int total = 0;
+        var inventory = storage.getStorageWrapper().getInventoryHandler();
+        for (int slot = 0; slot < inventory.getSlots(); slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (stack.getItem() == item) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static void tick(GameTestHelper helper, StorageBlockEntity storage, int cycles) {
+        for (int i = 0; i < cycles * 8; i++) {
+            CompostUpgradeWrapper wrapper = wrapper(storage);
+            if (wrapper == null) {
+                throw new IllegalStateException("no compost upgrade wrapper during tick " + i);
+            }
+            wrapper.tick(null, helper.getLevel(), POS);
+        }
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void emptyFilterDoesNothing(GameTestHelper helper) {
+        StorageBlockEntity storage = place(helper);
+        put(storage, 0, Items.CAKE, 8);
+        tick(helper, storage, 8);
+        if (count(storage, Items.CAKE) != 8 || wrapper(storage).getStage() != 0) {
+            helper.fail("an empty filter must not consume anything", POS);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void cakeRaisesStageAndOutputsBoneMeal(GameTestHelper helper) {
+        if (ComposterBlock.COMPOSTABLES.get(Items.CAKE) != 1.0f) {
+            helper.fail("cake must have a compost chance of 1.0 on 1.21.1", POS);
+        }
+        StorageBlockEntity storage = place(helper);
+        put(storage, 0, Items.CAKE, 8);
+        filter(storage, Items.CAKE);
+        tick(helper, storage, 8);
+        if (count(storage, Items.CAKE) != 1) {
+            helper.fail("seven cakes should be consumed and the eighth left for the next cycle, got "
+                    + count(storage, Items.CAKE), POS);
+        }
+        if (count(storage, Items.BONE_MEAL) != 1) {
+            helper.fail("exactly one bone meal should have been produced, got "
+                    + count(storage, Items.BONE_MEAL), POS);
+        }
+        if (wrapper(storage).getStage() != 0) {
+            helper.fail("the stage should be back to 0, got " + wrapper(storage).getStage(), POS);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void matchingButNotCompostableItemStays(GameTestHelper helper) {
+        StorageBlockEntity storage = place(helper);
+        put(storage, 0, Items.STONE, 8);
+        filter(storage, Items.STONE);
+        tick(helper, storage, 8);
+        if (count(storage, Items.STONE) != 8 || wrapper(storage).getStage() != 0) {
+            helper.fail("stone matches the filter but must not be consumed", POS);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void fullChestWaitsBeforeConsuming(GameTestHelper helper) {
+        StorageBlockEntity storage = place(helper);
+        put(storage, 0, Items.CAKE, 7);
+        filter(storage, Items.CAKE);
+        tick(helper, storage, 7);
+        if (wrapper(storage).getStage() != CompostUpgradeWrapper.MAX_STAGE) {
+            helper.fail("setup: the stage should be 7, got " + wrapper(storage).getStage(), POS);
+        }
+
+        var inventory = storage.getStorageWrapper().getInventoryHandler();
+        for (int slot = 0; slot < inventory.getSlots(); slot++) {
+            inventory.setStackInSlot(slot, new ItemStack(Items.DIRT, 64));
+        }
+        inventory.setStackInSlot(0, new ItemStack(Items.CAKE));
+        tick(helper, storage, 8);
+
+        if (count(storage, Items.CAKE) != 1) {
+            helper.fail("a full chest must not consume the compostable item", POS);
+        }
+        if (count(storage, Items.BONE_MEAL) != 0) {
+            helper.fail("a full chest must not receive bone meal", POS);
+        }
+        if (wrapper(storage).getStage() != CompostUpgradeWrapper.MAX_STAGE) {
+            helper.fail("the stage must stay at 7 while waiting", POS);
+        }
+        helper.succeed();
+    }
+}

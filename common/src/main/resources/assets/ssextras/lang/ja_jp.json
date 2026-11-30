@@ -1,0 +1,7 @@
+{
+  "item.ssextras.compost_upgrade": "堆肥アップグレード",
+  "item.ssextras.compost_upgrade.tooltip": "箱の中の堆肥にできるアイテムを骨粉に変える",
+  "gui.ssextras.upgrades.compost": "堆肥",
+  "gui.ssextras.upgrades.compost.tooltip": "堆肥の設定",
+  "gui.ssextras.upgrades.compost.stage": "段階: %s"
+}

@@ -21,6 +21,10 @@ dependencies {
     // fabric and neoforge both bundle mixinextras, so it is safe to use it in common
     compileOnly group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
     annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
+    // ホストのアップグレード API を共通ソースから使う。Fabric 側は自前の移植版を compile classpath に持つ。
+    compileOnly "maven.modrinth:sophisticated-core:rgBL8ySN"
+    compileOnly "maven.modrinth:sophisticated-storage:Nvhhh8x5"
+    compileOnly "net.neoforged:neoforge:${neoforge_version}"
 }
 
 configurations {
