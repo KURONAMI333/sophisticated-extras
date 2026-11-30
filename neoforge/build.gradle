@@ -1,0 +1,80 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    compileOnly "maven.modrinth:sophisticated-core:rgBL8ySN"
+    compileOnly "maven.modrinth:sophisticated-storage:Nvhhh8x5"
+    // 開発時の runClient / runGameTestServer にホスト MOD を載せる。配布 jar には入らない。
+    localRuntime "maven.modrinth:sophisticated-core:rgBL8ySN"
+    localRuntime "maven.modrinth:sophisticated-storage:Nvhhh8x5"
+}
+
+sourceSets {
+    // 開発専用の GameTest 足場。jar タスクの入力は main だけなので出荷物には入らない。
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        // ホスト MOD は main の localRuntime にある。テスト実行時クラスパスにも載せる。
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = neoforge_version
+    // Automatically enable neoforge AccessTransformers if the file exists
+    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+    addModdingDependenciesTo sourceSets.gametest
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_gametest" {
+            sourceSet sourceSets.gametest
+        }
+    }
+    runs {
+        configureEach {
+            systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
+            ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
+            // 既定は登録済みの mod 全部。テスト mod が client/server/data にも載らないよう明示する。
+            loadedMods = [project.neoForge.mods.getByName(mod_id)]
+        }
+        client {
+            client()
+        }
+        data {
+            data()
+
+            // DataGen can be run by - "./gradlew :neoforge:runData" in Terminal.
+            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+
+        }
+        server {
+            server()
+        }
+        // Headless behaviour tests: ./gradlew :neoforge:runGameTestServer
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            loadedMods = [
+                    project.neoForge.mods.getByName(mod_id),
+                    project.neoForge.mods.getByName("${mod_id}_gametest")
+            ]
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }

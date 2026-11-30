@@ -1,0 +1,20 @@
+package com.kuronami.ssextras;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * サーバー側の設定。ワールドごとではなく、この MOD 全体の既定として持つ。
+ */
+public final class Config {
+
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+
+    public static final ModConfigSpec.BooleanValue AUTO_DISPLAY_ENABLED = BUILDER
+            .comment("Automatically show the most abundant item on the front of a Sophisticated Storage block.")
+            .define("autoDisplayEnabled", true);
+
+    public static final ModConfigSpec SPEC = BUILDER.build();
+
+    private Config() {
+    }
+}

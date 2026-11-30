@@ -1,0 +1,67 @@
+package com.kuronami.ssextras.platform;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.kuronami.ssextras.Constants;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Fabric 側の設定。Forge 系の config API を持たないため、config フォルダの JSON を直接読む。
+ * 書式は NeoForge 側の設定名に合わせる。
+ */
+public final class FabricConfig {
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final String FILE_NAME = "ssextras.json";
+    private static final String AUTO_DISPLAY_ENABLED = "autoDisplayEnabled";
+
+    private static Boolean autoDisplayEnabled;
+
+    private FabricConfig() {
+    }
+
+    public static synchronized boolean autoDisplayEnabled() {
+        if (autoDisplayEnabled == null) {
+            autoDisplayEnabled = read();
+        }
+        return autoDisplayEnabled;
+    }
+
+    private static boolean read() {
+        Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+        if (Files.notExists(path)) {
+            writeDefault(path);
+            return true;
+        }
+        try (Reader reader = Files.newBufferedReader(path)) {
+            JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+            JsonElement value = json.get(AUTO_DISPLAY_ENABLED);
+            return value == null || value.getAsBoolean();
+        } catch (IOException | RuntimeException e) {
+            Constants.LOG.warn("Failed to read the config at {}, using defaults.", path, e);
+            return true;
+        }
+    }
+
+    private static void writeDefault(Path path) {
+        JsonObject json = new JsonObject();
+        json.addProperty(AUTO_DISPLAY_ENABLED, true);
+        try {
+            Files.createDirectories(path.getParent());
+            try (Writer writer = Files.newBufferedWriter(path)) {
+                GSON.toJson(json, writer);
+            }
+        } catch (IOException e) {
+            Constants.LOG.warn("Failed to write the default config at {}.", path, e);
+        }
+    }
+}

@@ -1,0 +1,34 @@
+package com.kuronami.ssextras.platform;
+
+import com.kuronami.ssextras.Config;
+import com.kuronami.ssextras.platform.services.IPlatformHelper;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLLoader;
+
+public class NeoForgePlatformHelper implements IPlatformHelper {
+
+    @Override
+    public String getPlatformName() {
+
+        return "NeoForge";
+    }
+
+    @Override
+    public boolean isModLoaded(String modId) {
+
+        return ModList.get().isLoaded(modId);
+    }
+
+    @Override
+    public boolean isDevelopmentEnvironment() {
+
+        return !FMLLoader.isProduction();
+    }
+
+    @Override
+    public boolean isAutoDisplayEnabled() {
+
+        // サーバー設定はワールドに入るまで読まれない。それまでは既定の有効として扱う。
+        return !Config.SPEC.isLoaded() || Config.AUTO_DISPLAY_ENABLED.get();
+    }
+}
