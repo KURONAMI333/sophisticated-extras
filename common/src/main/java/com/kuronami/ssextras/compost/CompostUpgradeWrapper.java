@@ -95,7 +95,8 @@ public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrap
             if (CompostHostAccess.extract(inventory, slot).isEmpty()) {
                 continue;
             }
-            if (level.random.nextFloat() < chance) {
+            // Same rule as ComposterBlock.addItem: an empty composter always rises.
+            if (stage == 0 || level.random.nextFloat() < chance) {
                 setStage(stage + 1);
             }
             return;
