@@ -1,6 +1,6 @@
 package com.kuronami.ssextras.mixin;
 
-import com.kuronami.ssextras.client.FaceToggleWidget;
+import com.kuronami.ssextras.client.FaceNetWidget;
 import com.kuronami.ssextras.filterfaces.FilterFaceAccess;
 import com.kuronami.ssextras.platform.Services;
 import net.minecraft.core.Direction;
@@ -26,16 +26,6 @@ import java.util.EnumSet;
 @Mixin(FilterUpgradeTab.class)
 public abstract class FilterUpgradeTabMixin extends UpgradeSettingsTab<FilterUpgradeContainer> {
 
-    private static final String[] LETTERS = {"D", "U", "N", "S", "W", "E"};
-    private static final String[] LANG_KEYS = {
-            "gui.ssextras.filter.face.down",
-            "gui.ssextras.filter.face.up",
-            "gui.ssextras.filter.face.north",
-            "gui.ssextras.filter.face.south",
-            "gui.ssextras.filter.face.west",
-            "gui.ssextras.filter.face.east"
-    };
-
     // x・y・addHideableChild は親クラス（WidgetBase・Tab）の物で、@Shadow では引けない。
     // 本体と同じ親を継いで直接使う。このコンストラクタは Mixin の適用時に捨てられる。
     private FilterUpgradeTabMixin(FilterUpgradeContainer container, Position position, StorageScreenBase<?> screen,
@@ -50,16 +40,10 @@ public abstract class FilterUpgradeTabMixin extends UpgradeSettingsTab<FilterUpg
         if (!Services.PLATFORM.isFilterFacesEnabled()) {
             return;
         }
-        for (int i = 0; i < FilterFaceAccess.FACES.length; i++) {
-            Direction face = FilterFaceAccess.FACES[i];
-            addHideableChild(new FaceToggleWidget(
-                    new Position(x + 21 + i * 18, y + 24),
-                    LETTERS[i],
-                    () -> FilterFaceAccess.getFaces(container.getUpgradeWrapper().getUpgradeStack())
-                            .contains(face),
-                    button -> ssextras$toggleFace(container, face),
-                    Component.translatable(LANG_KEYS[i])));
-        }
+        // 方向トグル（x+3, y+24）の右に、箱の展開図の6マス。
+        addHideableChild(new FaceNetWidget(new Position(x + 23, y + 24),
+                face -> FilterFaceAccess.getFaces(container.getUpgradeWrapper().getUpgradeStack()).contains(face),
+                face -> ssextras$toggleFace(container, face)));
     }
 
     private static void ssextras$toggleFace(FilterUpgradeContainer container, Direction face) {
