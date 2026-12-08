@@ -231,11 +231,8 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         }
         int bottomY = y + 17 + half + middle;
         int bottomTop = 256 - (97 + half);
-        // wider テクスチャの下の板（プレイヤー持ち物）は絵の中で左3px内側にある。
-        // 下の板の部分だけ u=3 から幅-6 で描いて左端を上の板にそろえる（右側だけ6px段差）。
-        int join = 173;
-        graphics.blit(BACKGROUND, x, bottomY, 0, bottomTop, width, join - bottomTop, 256, 256);
-        graphics.blit(BACKGROUND, x, bottomY + join - bottomTop, 3, join, width - 6, 256 - join, 256, 256);
+        // 本体の StorageGuiHelper と同じ3分割。wider の絵の下の板は左右3px内側にあり、本体と同じ見た目になる。
+        graphics.blit(BACKGROUND, x, bottomY, 0, bottomTop, width, 256 - bottomTop, 256, 256);
     }
 
     /** バニラのクリエイティブ検索タブの欄の絵 (80,4) の90x12を、端を保ったまま幅86へ伸ばす。 */
@@ -293,7 +290,8 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         int textWidth = font.width(text);
         float drawX = cellX + 17 - textWidth * scale;
         float drawY = cellY + 17 - 9 * scale;
-        graphics.pose().translate(drawX, drawY, 0);
+        // アイテムの絵より手前に出す（バニラの renderItemDecorations と同じ z 200）。
+        graphics.pose().translate(drawX, drawY, 200);
         graphics.pose().scale(scale, scale, 1.0f);
         graphics.drawString(font, text, 0, 0, 0xFFFFFF, true);
         graphics.pose().popPose();
