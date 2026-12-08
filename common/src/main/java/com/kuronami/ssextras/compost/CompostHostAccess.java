@@ -5,7 +5,9 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.FilterLogic;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class CompostHostAccess {
 
@@ -16,6 +18,13 @@ public final class CompostHostAccess {
     private static final Method GET_STACK_IN_SLOT;
     private static final Method INSERT_INVENTORY_STACK;
     private static final Method EXTRACT_INVENTORY_STACK;
+    private static final Method GET_ATTRIBUTES;
+    private static final Method SET_ATTRIBUTES;
+    private static final Method SAVE_FILTER_LOGIC;
+    private static final Method FILTER_ITEMS;
+    private static final Method SET_FILTER_ITEM;
+    private static final Method EXPAND_FILTER_ITEMS;
+    private static final Method CONTENTS_STREAM;
 
     static {
         try {
@@ -44,6 +53,30 @@ public final class CompostHostAccess {
                     .getMethod("insertItem", ItemStack.class, boolean.class);
             EXTRACT_INVENTORY_STACK = net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler.class
                     .getMethod("extractItem", int.class, int.class, boolean.class);
+            GET_ATTRIBUTES = FilterLogic.class.getDeclaredMethod("getAttributes");
+            GET_ATTRIBUTES.setAccessible(true);
+            SET_ATTRIBUTES = FilterLogic.class.getDeclaredMethod("setAttributes", Function.class);
+            SET_ATTRIBUTES.setAccessible(true);
+            SAVE_FILTER_LOGIC = FilterLogic.class.getDeclaredMethod("save");
+            SAVE_FILTER_LOGIC.setAccessible(true);
+            Class<?> attributesClass = GET_ATTRIBUTES.getReturnType();
+            FILTER_ITEMS = attributesClass.getMethod("filterItems");
+            SET_FILTER_ITEM = attributesClass.getMethod("setFilterItem", int.class, ItemStack.class);
+            Method expand = null;
+            try {
+                expand = attributesClass.getMethod("expandFilterItems", int.class);
+            } catch (NoSuchMethodException ignored) {
+                // NeoForge attributes have no expandFilterItems; setFilterItem pads instead.
+            }
+            EXPAND_FILTER_ITEMS = expand;
+            Method contentsStream = null;
+            try {
+                contentsStream = Class.forName("net.minecraft.world.item.component.ItemContainerContents")
+                        .getMethod("stream");
+            } catch (ReflectiveOperationException ignored) {
+                // Fabric attributes carry a plain List instead of ItemContainerContents.
+            }
+            CONTENTS_STREAM = contentsStream;
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -58,6 +91,45 @@ public final class CompostHostAccess {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not create the upgrade filter", e);
         }
+    }
+
+    /**
+     * The Fabric port sizes the filter handler from the saved filter items alone, unlike
+     * NeoForge which takes the maximum with the item's default slot count. A stack whose
+     * saved list is shorter (or empty) would get no filter slots and a tab with no frame,
+     * so pad the saved list to {@code slots} before anything reads the handler.
+     */
+    public static void ensureFilterSlotCount(FilterLogic filterLogic, int slots) {
+        try {
+            Object attributes = GET_ATTRIBUTES.invoke(filterLogic);
+            int count = filterItemCount(FILTER_ITEMS.invoke(attributes));
+            if (count >= slots) {
+                return;
+            }
+            Object padded = EXPAND_FILTER_ITEMS != null
+                    ? EXPAND_FILTER_ITEMS.invoke(attributes, slots)
+                    : attributes;
+            if (filterItemCount(FILTER_ITEMS.invoke(padded)) < slots) {
+                for (int i = count; i < slots; i++) {
+                    padded = SET_FILTER_ITEM.invoke(padded, i, ItemStack.EMPTY);
+                }
+            }
+            Object result = padded;
+            SET_ATTRIBUTES.invoke(filterLogic, (Function<Object, Object>) ignored -> result);
+            SAVE_FILTER_LOGIC.invoke(filterLogic);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not pad the upgrade filter slots", e);
+        }
+    }
+
+    private static int filterItemCount(Object filterItems) throws ReflectiveOperationException {
+        if (filterItems instanceof List<?> list) {
+            return list.size();
+        }
+        if (CONTENTS_STREAM != null) {
+            return (int) ((java.util.stream.Stream<?>) CONTENTS_STREAM.invoke(filterItems)).count();
+        }
+        throw new IllegalStateException("Unknown filter items type: " + filterItems.getClass());
     }
 
     public static ItemStack stackInSlot(net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler inventory,

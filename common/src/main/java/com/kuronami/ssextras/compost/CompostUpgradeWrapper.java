@@ -35,6 +35,7 @@ public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrap
         super(storageWrapper, upgrade, upgradeSaveHandler);
         this.filterLogic = CompostHostAccess.newFilterLogic(
                 upgrade, upgradeSaveHandler, upgradeItem.getFilterSlotCount());
+        CompostHostAccess.ensureFilterSlotCount(filterLogic, upgradeItem.getFilterSlotCount());
         if (!filterLogic.isAllowList()) {
             filterLogic.setAllowList(true);
         }
