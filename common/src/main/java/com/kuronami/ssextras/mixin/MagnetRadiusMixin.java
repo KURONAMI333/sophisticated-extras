@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * 本体の {@code pickupItems} / {@code pickupXpOrbs} はどちらも先頭で
@@ -18,12 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * このアップグレードに保存された範囲（無ければ本来値）に差し替える。
  */
 @Mixin(MagnetUpgradeWrapper.class)
-public class MagnetRadiusMixin {
+public class MagnetRadiusMixin implements MixinState.MagnetRadiusMarker {
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
-    private static void ssextras$markApplied(CallbackInfo ci) {
-        MixinState.magnetRadiusApplied = true;
-    }
 
     @Redirect(method = {"pickupItems", "pickupXpOrbs"},
             at = @At(value = "INVOKE",

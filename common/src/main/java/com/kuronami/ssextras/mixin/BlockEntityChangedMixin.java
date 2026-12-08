@@ -13,12 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * エンティティが通るこの地点で対象の箱だけを拾い、tick 終わりにまとめて処理する。
  */
 @Mixin(BlockEntity.class)
-public class BlockEntityChangedMixin {
+public class BlockEntityChangedMixin implements MixinState.BlockEntityChangedMarker {
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
-    private static void ssextras$markApplied(CallbackInfo ci) {
-        MixinState.blockEntityChangedApplied = true;
-    }
 
     @Inject(method = "setChanged", at = @At("HEAD"))
     private void ssextras$queueAutoDisplayUpdate(CallbackInfo ci) {

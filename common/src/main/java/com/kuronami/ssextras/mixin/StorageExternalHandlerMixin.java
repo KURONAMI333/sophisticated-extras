@@ -8,7 +8,6 @@ import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -20,12 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 生の {@code CallbackInfoReturnable} で受けて差し替えるハンドラ自体は両対応の型で作る。
  */
 @Mixin(StorageBlockEntity.class)
-public class StorageExternalHandlerMixin {
+public class StorageExternalHandlerMixin implements MixinState.StorageExternalHandlerMarker {
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
-    private static void ssextras$markApplied(CallbackInfo ci) {
-        MixinState.storageExternalHandlerApplied = true;
-    }
 
     @Inject(method = "getExternalItemHandler", at = @At("RETURN"), cancellable = true)
     private void ssextras$faceFilteredHandler(Direction direction, CallbackInfoReturnable cir) {

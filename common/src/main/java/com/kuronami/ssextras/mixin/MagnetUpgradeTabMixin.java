@@ -45,7 +45,7 @@ public abstract class MagnetUpgradeTabMixin extends UpgradeSettingsTab<MagnetUpg
             return;
         }
         // 範囲を効かせる側の Mixin が入っていない時は、押しても効かない UI を出さない。
-        if (!MixinState.magnetRadiusApplied) {
+        if (!MixinState.magnetRadiusApplied()) {
             return;
         }
         Button minus = new Button(new Position(x + 39, y + 24), ButtonDefinitions.REMOVE_TAG,

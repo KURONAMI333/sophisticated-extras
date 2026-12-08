@@ -70,7 +70,7 @@ public final class AutoDisplayFeature {
     /** サーバー tick の終わりに1回呼ぶ。 */
     public static void endServerTick() {
         // 変更を拾う Mixin が入っていない時はキューが積まれることもない。
-        if (!MixinState.blockEntityChangedApplied) {
+        if (!MixinState.blockEntityChangedApplied()) {
             PENDING.clear();
             return;
         }

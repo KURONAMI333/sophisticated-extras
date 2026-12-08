@@ -47,7 +47,7 @@ public abstract class FilterUpgradeTabMixin extends UpgradeSettingsTab<FilterUpg
             return;
         }
         // 面の選択をサーバーへ届ける側の Mixin が入っていない時は出さない。
-        if (!MixinState.filterPacketApplied || !MixinState.storageExternalHandlerApplied) {
+        if (!MixinState.filterPacketApplied() || !MixinState.storageExternalHandlerApplied()) {
             return;
         }
         // 方向トグル（x+3, y+24）の右に、箱の展開図の6マス。

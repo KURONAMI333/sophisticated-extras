@@ -13,12 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 本体のコンテナ同期に相乗りして、面の選択（ビット列）をサーバー側のアップグレードへ反映する。
  */
 @Mixin(FilterUpgradeContainer.class)
-public class FilterContainerPacketMixin {
+public class FilterContainerPacketMixin implements MixinState.FilterPacketMarker {
 
-    @Inject(method = "<clinit>", at = @At("TAIL"))
-    private static void ssextras$markApplied(CallbackInfo ci) {
-        MixinState.filterPacketApplied = true;
-    }
 
     @Inject(method = "handlePacket", at = @At("HEAD"))
     private void ssextras$applyFaces(CompoundTag tag, CallbackInfo ci) {
