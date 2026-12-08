@@ -13,6 +13,15 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+sourceSets {
+    // 開発専用の GameTest 足場。jar タスクの入力は main だけなので出荷物には入らない。
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        // ホスト MOD は main の localRuntime にある。テスト実行時クラスパスにも載せる。
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
 minecraft {
     mappings channel: 'parchment', version: "${parchment_mappings_version}-${parchment_minecraft_version}"
 
@@ -25,6 +34,8 @@ minecraft {
             property 'forge.logging.console.level', 'info'
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            // FG の dev 実行では mods.toml の [[mixins]] だけでは config が登録されないため明示する。
+            arg "-mixin.config=${mod_id}.mixins.json"
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -40,6 +51,14 @@ minecraft {
             workingDirectory project.file('run')
             args '--nogui'
             property 'forge.enabledGameTestNamespaces', mod_id
+            // gametest source set を companion mod として載せる（出荷 jar には入らない）。
+            // 同じ mod の2つ目の source だと resources が datapack として見えず
+            // テンプレート (ssextras:empty3x3x3) が見つからないため、mod を分ける。
+            mods {
+                "${mod_id}_gametest" {
+                    source sourceSets.gametest
+                }
+            }
         }
     }
 }
@@ -64,6 +83,8 @@ configurations {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    compileOnly 'org.spongepowered:mixin:0.8.5'
 
     // ホスト MOD（compileOnly + fg.deobf）。本体 jar には同梱されず、必須依存として宣言される。
     compileOnly fg.deobf("maven.modrinth:sophisticated-core:${core_version_id}")
@@ -92,6 +113,73 @@ processResources {
     inputs.properties(expandProps)
 }
 
+// 出荷 jar に GameTest の足場が混ざっていないことの機械チェック（1.21.1 セルの
+// verifyNoTestScaffoldingInJar と同じ判定）。テストのクラスと structure は
+// 利用者の環境に無関係なので配らない。check 依存＝build で走る。
+tasks.register('verifyNoTestScaffoldingInJar') {
+    group = 'verification'
+    description = 'Fails if a shipped jar contains GameTest scaffolding (classes, framework references or test structures).'
+
+    var archiveTask = tasks.named('jar')
+    dependsOn(archiveTask)
+    inputs.file(project.provider { archiveTask.get().archiveFile.get().asFile })
+    var stamp = layout.buildDirectory.file("reports/no-test-scaffolding/${project.name}.txt")
+    outputs.file(stamp)
+
+    doLast {
+        var forbiddenReferences = [
+                'net/minecraft/gametest',
+                'RegisterGameTestsEvent',
+                'GameTestInstance',
+                'GameTestHelper',
+                'TEST_INSTANCE'
+        ]
+        var testClassPattern = java.util.regex.Pattern.compile('.*/[A-Za-z0-9_$]*Tests?([$][^/]*)?[.]class')
+        var testDirPattern = java.util.regex.Pattern.compile('(?i)(.*/)?tests?/.*')
+        var structurePattern = java.util.regex.Pattern.compile('data/[^/]+/structures?/.*')
+        var offences = []
+        var archive = archiveTask.get().archiveFile.get().asFile
+        new java.util.zip.ZipFile(archive).withCloseable { zip ->
+            zip.entries().each { entry ->
+                if (entry.directory) {
+                    return
+                }
+                var name = entry.name
+                if (name.toLowerCase(Locale.ROOT).contains('gametest')) {
+                    offences.add(name + '  (entry name)')
+                } else if (testDirPattern.matcher(name).matches()) {
+                    offences.add(name + '  (test directory)')
+                } else if (testClassPattern.matcher(name).matches()) {
+                    offences.add(name + '  (test class name)')
+                } else if (structurePattern.matcher(name).matches()) {
+                    offences.add(name + '  (gametest structure template)')
+                } else if (name.endsWith('.class')) {
+                    var bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+                    var text = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1)
+                    var hit = forbiddenReferences.find { text.contains(it) }
+                    if (hit != null) {
+                        offences.add(name + '  (references ' + hit + ')')
+                    }
+                }
+            }
+        }
+        var stampFile = stamp.get().asFile
+        stampFile.parentFile.mkdirs()
+        if (offences.isEmpty()) {
+            stampFile.text = 'OK ' + archive.name + ': no test scaffolding' + System.lineSeparator()
+            logger.lifecycle('verifyNoTestScaffoldingInJar: OK — ' + project.path + ' (' + archive.name + ')')
+        } else {
+            stampFile.text = 'FAIL ' + archive.name + System.lineSeparator() + offences.join(System.lineSeparator()) + System.lineSeparator()
+            throw new GradleException(archive.name + ' ships test scaffolding:' + System.lineSeparator()
+                    + offences.collect { '  - ' + it }.join(System.lineSeparator()))
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyNoTestScaffoldingInJar')
+}
+
 tasks.named('jar', Jar).configure {
     manifest {
         attributes([
@@ -115,16 +203,4 @@ tasks.named('jar', Jar).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-}
-
-// GameTest server 用に jar を run/mods へコピーする（datapack とクラススキャンのため）。
-def copyModJarToRun = tasks.register('copyModJarToRun', Copy) {
-    dependsOn tasks.named('jar')
-    from tasks.named('jar').map { it.archiveFile.get().asFile }
-    into file('run/mods')
-}
-tasks.configureEach {
-    if (name == 'runGameTestServer') {
-        dependsOn copyModJarToRun
-    }
 }

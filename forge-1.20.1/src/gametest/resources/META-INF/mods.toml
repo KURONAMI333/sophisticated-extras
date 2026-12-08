@@ -1,0 +1,43 @@
+# 開発専用の companion mod。出荷 jar には入らない (`src/gametest` は jar タスクの
+# 入力ではなく、`runGameTestServer` の実行時にだけ載る)。
+#
+# 値はリテラルで書く。processResources の expand は main の source set にしか設定されていないので
+# ここで ${...} を書くとそのまま出力され FML がロードを拒否する。
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="ssextras_gametest"
+version="0.0.0"
+displayName="SS Extras GameTests (dev only)"
+authors="KURONAMI"
+description='''Holds the SS Extras GameTests. Development only; never shipped.'''
+
+[[dependencies.ssextras_gametest]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ssextras_gametest]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ssextras_gametest]]
+    modId="ssextras"
+    mandatory=true
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.ssextras_gametest]]
+    modId="sophisticatedstorage"
+    mandatory=true
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

@@ -1,22 +1,18 @@
 package com.kuronami.ssextras.controllerlist;
 
-import com.kuronami.ssextras.Constants;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
  * Forge の右クリック検出。メニューの開閉処理は共通側に寄せる。
+ * 登録は {@code Ssextras} のコンストラクタから行う。
  */
-@Mod.EventBusSubscriber(modid = Constants.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ForgeControllerListHooks {
 
     private ForgeControllerListHooks() {
     }
 
-    @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) {
             return;
