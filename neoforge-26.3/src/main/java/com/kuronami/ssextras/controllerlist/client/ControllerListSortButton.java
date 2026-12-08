@@ -34,10 +34,10 @@ public class ControllerListSortButton extends AbstractWidget {
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // 本体の 10x10 ボタン台座 (30,19) と、icons.png 左下の 8px 記号。
-        graphics.blit(CONTROLS, getX(), getY(), 30, 19, 10, 10, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, CONTROLS, getX(), getY(), 30, 19, 10, 10, 256, 256);
         int glyphU = glyphColumn * 12 + 2;
         int glyphV = 146 + glyphRow * 12;
-        graphics.blit(ICONS, getX() + 1, getY() + 1, glyphU, glyphV, 8, 8, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ICONS, getX() + 1, getY() + 1, glyphU, glyphV, 8, 8, 256, 256);
     }
 
     @Override

@@ -78,7 +78,7 @@ public class FaceNetWidget extends WidgetBase {
         for (Map.Entry<Direction, int[]> e : LAYOUT.entrySet()) {
             Direction face = e.getKey();
             int state = selected.test(face) ? 1 : face == hovered ? 2 : 0;
-            graphics.blit(TEXTURE, x + e.getValue()[0] * PITCH, y + e.getValue()[1] * PITCH,
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, x + e.getValue()[0] * PITCH, y + e.getValue()[1] * PITCH,
                     state * CELL, 0, CELL, CELL, 15, 5);
         }
     }

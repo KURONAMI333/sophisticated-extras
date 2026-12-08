@@ -184,7 +184,7 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         for (int i = 0; i < visibleCells; i++) {
             int col = i % ControllerListMenu.COLUMNS;
             int row = i / ControllerListMenu.COLUMNS;
-            graphics.blit(SLOTS_BACKGROUND, leftPos + 7 + col * CELL, topPos + 17 + row * CELL, 0, 0, CELL, CELL, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SLOTS_BACKGROUND, leftPos + 7 + col * CELL, topPos + 17 + row * CELL, 0, 0, CELL, CELL, 256, 256);
         }
 
         List<ControllerListEntry> entries = displayEntries();
@@ -223,27 +223,27 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     /** 本体の StorageGuiHelper と同じ3分割で背景を縦に伸ばす。 */
     private void renderStorageBackground(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         int half = Math.min(height / 2, 150);
-        graphics.blit(BACKGROUND, x, y, 0, 0, width, 17 + half, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y, 0, 0, width, 17 + half, 256, 256);
         int middle = 0;
         if (height / 2 > 150) {
             middle = (height / 2 - 150) * 2;
-            graphics.blit(BACKGROUND, x, y + 17 + half, 0, 17, width, middle, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y + 17 + half, 0, 17, width, middle, 256, 256);
         }
         int bottomY = y + 17 + half + middle;
         int bottomTop = 256 - (97 + half);
         // 本体の StorageGuiHelper と同じ3分割。wider の絵の下の板は左右3px内側にあり、本体と同じ見た目になる。
-        graphics.blit(BACKGROUND, x, bottomY, 0, bottomTop, width, 256 - bottomTop, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, x, bottomY, 0, bottomTop, width, 256 - bottomTop, 256, 256);
     }
 
     /** バニラのクリエイティブ検索タブの欄の絵 (80,4) の90x12を、端を保ったまま幅86へ伸ばす。 */
     private void renderSearchField(GuiGraphicsExtractor graphics) {
         int x = leftPos + SEARCH_FIELD_X;
         int y = topPos + SEARCH_FIELD_Y;
-        graphics.blit(SEARCH_TAB, x, y, 80, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, x, y, 80, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
         for (int i = 2; i < SEARCH_FIELD_WIDTH - 2; i++) {
-            graphics.blit(SEARCH_TAB, x + i, y, 90, 4, 1, SEARCH_FIELD_HEIGHT, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, x + i, y, 90, 4, 1, SEARCH_FIELD_HEIGHT, 256, 256);
         }
-        graphics.blit(SEARCH_TAB, x + SEARCH_FIELD_WIDTH - 2, y, 168, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, x + SEARCH_FIELD_WIDTH - 2, y, 168, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
     }
 
     private void renderScrollbar(GuiGraphicsExtractor graphics, int totalEntries) {
@@ -252,13 +252,13 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         int trackHeight = menu.rows() * CELL - 2;
         // バニラの検索タブの溝を縦に伸ばす。中段は溝の中の1行を繰り返す
         // （溝の絵より下の行まで伸ばすと、タブ画像の別の絵が溝の下半分に漏れる）。
-        graphics.blit(SEARCH_TAB, trackX, trackY, 175, 17, 12, 2, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, trackX, trackY, 175, 17, 12, 2, 256, 256);
         if (trackHeight > 4) {
             for (int i = 0; i < trackHeight - 4; i++) {
-                graphics.blit(SEARCH_TAB, trackX, trackY + 2 + i, 175, 57, 12, 1, 256, 256);
+                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, trackX, trackY + 2 + i, 175, 57, 12, 1, 256, 256);
             }
         }
-        graphics.blit(SEARCH_TAB, trackX, trackY + trackHeight - 2, 175, 127, 12, 2, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, trackX, trackY + trackHeight - 2, 175, 127, 12, 2, 256, 256);
 
         int visible = menu.rows() * ControllerListMenu.COLUMNS;
         int thumbHeight = totalEntries <= visible ? trackHeight
