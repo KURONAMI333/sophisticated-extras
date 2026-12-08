@@ -13,6 +13,8 @@ dependencies {
     // 開発時の runClient / runGameTestServer にホスト MOD を載せる。配布 jar には入らない。
     localRuntime "maven.modrinth:sophisticated-core:rgBL8ySN"
     localRuntime "maven.modrinth:sophisticated-storage:Nvhhh8x5"
+    // 変換レシピの確認用（開発時だけ。CompatRecipeGameTests が carve_wood 有無で skip する）。
+    localRuntime "maven.modrinth:carved-wood:TQmOwXRa"
 }
 
 sourceSets {
