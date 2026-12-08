@@ -25,7 +25,7 @@ public final class ControllerHostAccess {
     static {
         try {
             CONTROLLER_CLASS = Class.forName("net.p3pp3rf1y.sophisticatedcore.controller.ControllerBlockEntityBase");
-            SLOT_COUNT = findMethod(CONTROLLER_CLASS, "getSlots", "getSlotCount");
+            SLOT_COUNT = findIntMethod(CONTROLLER_CLASS, "getSlots", "getSlotCount");
             STACK_IN_SLOT = CONTROLLER_CLASS.getMethod("getStackInSlot", int.class);
             EXTRACT_SLOT = CONTROLLER_CLASS.getMethod("extractItem", int.class, int.class, boolean.class);
             INSERT_STACK = findMethodOrNull(CONTROLLER_CLASS, "insertItem", ItemStack.class, boolean.class);
@@ -38,10 +38,17 @@ public final class ControllerHostAccess {
     private ControllerHostAccess() {
     }
 
-    private static Method findMethod(Class<?> clazz, String... names) throws NoSuchMethodException {
+    /**
+     * 引数なしで int を返すメソッドを名前の順に探す。Fabric 移植版にも {@code getSlots()} はあるが、
+     * Fabric Transfer API のスロット一覧を返す別物なので、戻り値の型で見分ける。
+     */
+    private static Method findIntMethod(Class<?> clazz, String... names) throws NoSuchMethodException {
         for (String name : names) {
             try {
-                return clazz.getMethod(name);
+                Method method = clazz.getMethod(name);
+                if (method.getReturnType() == int.class) {
+                    return method;
+                }
             } catch (NoSuchMethodException ignored) {
                 // 次の名前を試す
             }
