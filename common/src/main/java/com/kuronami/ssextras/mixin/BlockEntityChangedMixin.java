@@ -1,5 +1,6 @@
 package com.kuronami.ssextras.mixin;
 
+import com.kuronami.ssextras.MixinState;
 import com.kuronami.ssextras.autodisplay.AutoDisplayFeature;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;

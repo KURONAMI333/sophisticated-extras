@@ -1,4 +1,4 @@
-package com.kuronami.ssextras.mixin;
+package com.kuronami.ssextras;
 
 /**
  * Mixin が対象クラスへ適用されたかの印。

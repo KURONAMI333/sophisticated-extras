@@ -1,5 +1,6 @@
 package com.kuronami.ssextras.mixin;
 
+import com.kuronami.ssextras.MixinState;
 import com.kuronami.ssextras.client.FaceNetWidget;
 import com.kuronami.ssextras.filterfaces.FilterFaceAccess;
 import com.kuronami.ssextras.platform.Services;

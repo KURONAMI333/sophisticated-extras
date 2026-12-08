@@ -1,7 +1,7 @@
 package com.kuronami.ssextras.autodisplay;
 
 import com.kuronami.ssextras.Constants;
-import com.kuronami.ssextras.mixin.MixinState;
+import com.kuronami.ssextras.MixinState;
 import com.kuronami.ssextras.platform.Services;
 import com.kuronami.ssextras.platform.services.IStorageDisplayAccess;
 import net.minecraft.core.BlockPos;

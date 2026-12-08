@@ -1,5 +1,6 @@
 package com.kuronami.ssextras.mixin;
 
+import com.kuronami.ssextras.MixinState;
 import com.kuronami.ssextras.filterfaces.FilterFaceAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.filter.FilterUpgradeContainer;
