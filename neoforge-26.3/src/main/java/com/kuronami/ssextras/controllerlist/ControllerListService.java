@@ -1,5 +1,6 @@
 package com.kuronami.ssextras.controllerlist;
 
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -119,7 +120,7 @@ public final class ControllerListService {
             ItemStack back = insertToController(controller, remainder);
             moved -= (remainder.getCount() - (back == null ? 0 : back.getCount()));
             if (back != null && !back.isEmpty()) {
-                player.drop(back, false, null);
+                player.drop(back, false, Prediction.SERVER_ONLY);
             }
         }
         return Math.max(0, moved);

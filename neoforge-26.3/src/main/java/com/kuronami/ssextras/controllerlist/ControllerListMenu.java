@@ -6,6 +6,7 @@ import com.kuronami.ssextras.controllerlist.net.ControllerListSyncPayload;
 import com.kuronami.ssextras.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -285,7 +286,7 @@ public class ControllerListMenu extends AbstractContainerMenu {
             // 閉じる時にカーソルへ残った物は持ち物へ戻す（画面を閉じて消えないように）。
             ItemStack carried = getCarried().copy();
             setCarried(ItemStack.EMPTY);
-            player.getInventory().placeItemBackInInventory(carried, null);
+            player.getInventory().placeItemBackInInventory(carried, Prediction.SERVER_ONLY);
         }
     }
 

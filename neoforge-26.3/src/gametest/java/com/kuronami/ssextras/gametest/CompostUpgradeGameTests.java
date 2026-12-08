@@ -3,8 +3,10 @@ package com.kuronami.ssextras.gametest;
 import com.kuronami.ssextras.compost.CompostUpgradeItem;
 import com.kuronami.ssextras.compost.CompostUpgradeWrapper;
 import com.kuronami.ssextras.compost.NeoForgeCompostItems;
+import com.kuronami.ssextras.Constants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -199,6 +201,23 @@ public class CompostUpgradeGameTests {
         if (upgrades.getStackInSlot(0).isEmpty()
                 || upgrades.getStackInSlot(magnetSlot).isEmpty()) {
             fail(helper, "the magnet upgrade should fit next to the compost upgrade", POS);
+        }
+        helper.succeed();
+    }
+
+    /** 配布 jar の data が読まれていること（レシピとタグ）の確認。pack.mcmeta が無いと読まれない。 */
+    public static void compostRecipeAndUpgradeTagAreLoaded(GameTestHelper helper) {
+        var recipeId = ResourceKey.create(Registries.RECIPE,
+                Identifier.fromNamespaceAndPath(Constants.MOD_ID, "compost_upgrade"));
+        if (helper.getLevel().recipeAccess().byKey(recipeId).isEmpty()) {
+            fail(helper, "the compost upgrade recipe ssextras:compost_upgrade was not loaded", POS);
+            return;
+        }
+        TagKey<Item> tag = TagKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath("sophisticatedstorage", "upgrade"));
+        if (!new ItemStack(NeoForgeCompostItems.COMPOST_UPGRADE.get()).is(tag)) {
+            fail(helper, "the compost upgrade must be in the sophisticatedstorage:upgrade tag", POS);
+            return;
         }
         helper.succeed();
     }

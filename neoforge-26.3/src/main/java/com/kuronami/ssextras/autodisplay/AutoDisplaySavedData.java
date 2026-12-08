@@ -1,11 +1,16 @@
 package com.kuronami.ssextras.autodisplay;
 
 import com.kuronami.ssextras.Constants;
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.Encoder;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +32,11 @@ import java.util.UUID;
  * <p>26.3 では {@code SavedData.Factory} と {@code save(CompoundTag, ...)} が無いため、
  * Codec 型の {@link SavedDataType} で持つ。物理名（path）は 1.21.1 と同じ
  * {@code ssextras_auto_display} にそろえてある。
+ *
+ * <p>保存形は現行の {@code {Entries:[{Pos:<BlockPos codec>, Entry:{Contents, Slots:[int]}}]}}
+ * だが、1.21.1 の形 {@code {Entries:[{Pos:long, Contents:uuid, Slots:int[]}]}} で書かれた
+ * ワールドを 26.3 で開くと現行形の parse が失敗して記録が静かに消えるため、
+ * 読み込みでは旧形も読む fallback を持つ（書き込みは常に現行形）。
  */
 public class AutoDisplaySavedData extends SavedData {
 
@@ -63,7 +73,69 @@ public class AutoDisplaySavedData extends SavedData {
         ).apply(instance, StoredData::new));
     }
 
-    public static final Codec<AutoDisplaySavedData> CODEC =
+    /**
+     * 1.21.1 の保存形 {@code {Entries:[{Pos:long, Contents:uuid(int[4]), Slots:int[]}]}}。
+     * 読み込み専用（書き込みは現行形だけ）。
+     */
+    private record LegacyEntry(long pos, UUID contentsId, List<Integer> slots) {
+    }
+
+    private record LegacyData(List<LegacyEntry> entries) {
+
+        private static final Codec<LegacyData> CODEC = Codec.of(
+                new Encoder<LegacyData>() {
+                    @Override
+                    public <T> DataResult<T> encode(LegacyData value,
+                             com.mojang.serialization.DynamicOps<T> ops, T prefix) {
+                        return DataResult.error(() -> "legacy auto-display format is read-only");
+                    }
+                },
+                new Decoder<LegacyData>() {
+                    @Override
+                    public <T> DataResult<Pair<LegacyData, T>> decode(
+                            com.mojang.serialization.DynamicOps<T> ops, T input) {
+                        if (!(input instanceof CompoundTag tag)) {
+                            return DataResult.error(() -> "legacy auto-display data is not a compound tag");
+                        }
+                        LegacyData parsed = parseLegacy(tag);
+                        if (parsed == null) {
+                            return DataResult.error(() -> "legacy auto-display data has no Entries list");
+                        }
+                        return DataResult.success(Pair.of(parsed, input));
+                    }
+                });
+
+        /** 1.21.1 の {@code AutoDisplaySavedData.load} と同じ読み方（壊れたエントリは飛ばす）。 */
+        private static LegacyData parseLegacy(CompoundTag tag) {
+            java.util.Optional<ListTag> entries = tag.getList("Entries");
+            if (entries.isEmpty()) {
+                return null;
+            }
+            ListTag list = entries.get();
+            List<LegacyEntry> parsed = new java.util.ArrayList<>();
+            for (int i = 0; i < list.size(); i++) {
+                java.util.Optional<CompoundTag> entryTag = list.getCompound(i);
+                if (entryTag.isEmpty()) {
+                    continue;
+                }
+                CompoundTag entry = entryTag.get();
+                java.util.Optional<Long> pos = entry.getLong("Pos");
+                java.util.Optional<int[]> contents = entry.getIntArray("Contents");
+                if (pos.isEmpty() || contents.isEmpty() || contents.get().length != 4) {
+                    continue;
+                }
+                int[] slotArray = entry.getIntArray("Slots").orElseGet(() -> new int[0]);
+                List<Integer> slots = new java.util.ArrayList<>(slotArray.length);
+                for (int slot : slotArray) {
+                    slots.add(slot);
+                }
+                parsed.add(new LegacyEntry(pos.get(), UUIDUtil.uuidFromIntArray(contents.get()), slots));
+            }
+            return new LegacyData(parsed);
+        }
+    }
+
+    private static final Codec<AutoDisplaySavedData> CURRENT_CODEC =
             StoredData.CODEC.xmap(
                     stored -> {
                         AutoDisplaySavedData data = new AutoDisplaySavedData();
@@ -75,6 +147,18 @@ public class AutoDisplaySavedData extends SavedData {
                     data -> new StoredData(data.entries.entrySet().stream()
                             .map(entry -> new StoredEntry(entry.getKey(), entry.getValue()))
                             .toList()));
+
+    /** 現行形を書き、読み込みは現行形が失敗した時に 1.21.1 の旧形へ fallback する。 */
+    public static final Codec<AutoDisplaySavedData> CODEC = Codec.withAlternative(
+            CURRENT_CODEC,
+            LegacyData.CODEC,
+            legacy -> {
+                AutoDisplaySavedData data = new AutoDisplaySavedData();
+                for (LegacyEntry entry : legacy.entries()) {
+                    data.entries.put(BlockPos.of(entry.pos()), new Entry(entry.contentsId(), entry.slots()));
+                }
+                return data;
+            });
 
     public static final SavedDataType<AutoDisplaySavedData> TYPE =
             new SavedDataType<>(DATA_ID, AutoDisplaySavedData::new, CODEC, null);

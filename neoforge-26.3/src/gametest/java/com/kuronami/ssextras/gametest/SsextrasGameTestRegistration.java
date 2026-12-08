@@ -15,7 +15,8 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
  * 26.x でのテスト登録。{@link RegisterGameTestsEvent#registerTest} にインスタンスを渡す方式で、
  * 1.21.1 セルのアノテーション（{@code @GameTestHolder} + {@code @GameTest(template=...)}）を置き換える。
  *
- * <p>全 26 件が 1.21.1 セルと同じ本体・同じ構造（{@code ssextras:empty3x3x3}）を使う。
+ * <p>全 28 件（1.21.1 セルの 26 件に、旧形式の読み込みとレシピ・タグの読み込みを追加）が
+ * 同じ構造（{@code ssextras:empty3x3x3}）を使う。
  * 件数が変わったらこの一覧が正本なので、テストを足したらここにも足す。
  */
 public final class SsextrasGameTestRegistration {
@@ -40,6 +41,7 @@ public final class SsextrasGameTestRegistration {
         add(event, environment, "keeps_manually_selected_slot", AutoDisplayGameTests::keepsManuallySelectedSlot);
         add(event, environment, "returns_to_auto_when_all_selections_removed", AutoDisplayGameTests::returnsToAutoWhenAllSelectionsRemoved);
         add(event, environment, "saved_data_round_trip_keeps_auto_and_manual_distinct", AutoDisplayGameTests::savedDataRoundTripKeepsAutoAndManualDistinct);
+        add(event, environment, "legacy_saved_data_format_loads", AutoDisplayGameTests::legacySavedDataFormatLoads);
         add(event, environment, "ignores_limited_barrel", AutoDisplayGameTests::ignoresLimitedBarrel);
 
         // コンポストアップグレード (CompostUpgradeGameTests)
@@ -50,6 +52,7 @@ public final class SsextrasGameTestRegistration {
         add(event, environment, "compatible_only_with_storage_chest", CompostUpgradeGameTests::compatibleOnlyWithStorageChest);
         add(event, environment, "compost_and_magnet_share_a_chest", CompostUpgradeGameTests::compostAndMagnetShareAChest);
         add(event, environment, "compost_stays_in_storage_upgrade_tag", CompostUpgradeGameTests::compostStaysInStorageUpgradeTag);
+        add(event, environment, "compost_recipe_and_upgrade_tag_are_loaded", CompostUpgradeGameTests::compostRecipeAndUpgradeTagAreLoaded);
         add(event, environment, "legacy_stage_key_is_inherited", CompostUpgradeGameTests::legacyStageKeyIsInherited);
 
         // コントローラ合算一覧 (ControllerListGameTests)

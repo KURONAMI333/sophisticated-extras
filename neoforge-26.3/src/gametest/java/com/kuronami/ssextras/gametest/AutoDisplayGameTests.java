@@ -152,6 +152,29 @@ public class AutoDisplayGameTests {
         helper.succeed();
     }
 
+    /** (f) 1.21.1 の形 {Entries:[{Pos:long, Contents:uuid, Slots:int[]}]} からも読める。 */
+    public static void legacySavedDataFormatLoads(GameTestHelper helper) {
+        UUID contentsId = UUID.randomUUID();
+        BlockPos pos = new BlockPos(3, 64, -7);
+        net.minecraft.nbt.CompoundTag entryTag = new net.minecraft.nbt.CompoundTag();
+        entryTag.putLong("Pos", pos.asLong());
+        entryTag.putIntArray("Contents", net.minecraft.core.UUIDUtil.uuidToIntArray(contentsId));
+        entryTag.putIntArray("Slots", new int[]{2, 5});
+        net.minecraft.nbt.ListTag entries = new net.minecraft.nbt.ListTag();
+        entries.add(entryTag);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("Entries", entries);
+
+        AutoDisplaySavedData loaded = AutoDisplaySavedData.loadFromTag(tag);
+        AutoDisplaySavedData.Entry entry = loaded.get(pos);
+        if (entry == null) {
+            fail(helper, "legacy auto-display entry disappeared on load", POS);
+        } else if (!entry.contentsId().equals(contentsId) || !entry.lastAutoSlots().equals(List.of(2, 5))) {
+            fail(helper, "legacy auto-display entry changed on load: " + entry, POS);
+        }
+        helper.succeed();
+    }
+
     /** (e) Limited Barrel は対象外。中身を変えても前面表示は触らない。 */
     public static void ignoresLimitedBarrel(GameTestHelper helper) {
         BlockEntity blockEntity = place(helper, ModBlocks.LIMITED_BARREL_4.get());
