@@ -14,9 +14,11 @@ import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
 
 @GameTestHolder(Constants.MOD_ID)
@@ -157,6 +159,27 @@ public class CompostUpgradeGameTests {
         }
         if (wrapper(storage).getStage() != CompostUpgradeWrapper.MAX_STAGE) {
             helper.fail("the stage must stay at 7 while waiting", POS);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void compatibleOnlyWithStorageChest(GameTestHelper helper) {
+        StorageBlockEntity storage = place(helper);
+        CompostUpgradeItem item = NeoForgeCompostItems.COMPOST_UPGRADE.get();
+        if (!item.isCompatibleWith(storage.getStorageWrapper())) {
+            helper.fail("the compost upgrade must be compatible with a storage chest", POS);
+        }
+        // リュック等の別種の IStorageWrapper では互換にしない（型だけの偽物で確かめる）。
+        IStorageWrapper other = (IStorageWrapper) Proxy.newProxyInstance(
+                CompostUpgradeGameTests.class.getClassLoader(),
+                new Class<?>[]{IStorageWrapper.class},
+                (proxy, method, args) -> {
+                    throw new UnsupportedOperationException(method.getName());
+                });
+        if (item.isCompatibleWith(other)) {
+            helper.fail("the compost upgrade must not be compatible with non-storage wrappers", POS);
         }
         helper.succeed();
     }

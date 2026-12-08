@@ -69,12 +69,17 @@ public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrap
         }
         ticks = 0;
 
+        // 対象は SS の箱だけ。リュック等に入れられた場合は何もしない
+        // （以前の無条件キャストは ClassCastException の原因だった）。
+        if (!(storageWrapper instanceof StorageWrapper storage)) {
+            return;
+        }
         if (CompostHostAccess.isFilterEmpty(filterLogic)) {
             return;
         }
 
         InventoryHandler inventory = storageWrapper.getInventoryHandler();
-        int slots = ((StorageWrapper) storageWrapper).getNumberOfInventorySlots();
+        int slots = storage.getNumberOfInventorySlots();
         int stage = getStage();
         if (stage >= MAX_STAGE) {
             ItemStack remainder = CompostHostAccess.insert(inventory, new ItemStack(Items.BONE_MEAL));
