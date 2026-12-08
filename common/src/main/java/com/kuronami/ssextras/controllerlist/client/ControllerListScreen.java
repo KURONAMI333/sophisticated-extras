@@ -23,8 +23,9 @@ import java.util.Locale;
  * コントローラの合算一覧画面。
  *
  * <p>背景は本体の {@code storage_background_9_wider.png} を本体と同じ3分割で縦に伸ばし、
- * 升は本体の {@code slots_background.png}、スクロールバーはバニラの creative の scroller。
- * プレイヤーの持ち物はバニラのスロット（メニュー側が置く）。
+ * 下の板だけ左端をそろえて描く。検索欄はバニラの creative 検索タブの欄の絵の上に枠なしの
+ * EditBox を置く。升は本体の {@code slots_background.png}、スクロールバーはバニラの
+ * creative の溝と scroller。プレイヤーの持ち物はバニラのスロット（メニュー側が置く）。
  */
 public class ControllerListScreen extends net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<ControllerListMenu> {
 
@@ -40,6 +41,10 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     private static final int GRID_X = 8;
     private static final int GRID_Y = 18;
     private static final int CELL = 18;
+    private static final int SEARCH_FIELD_X = 62;
+    private static final int SEARCH_FIELD_Y = 4;
+    private static final int SEARCH_FIELD_WIDTH = 86;
+    private static final int SEARCH_FIELD_HEIGHT = 12;
     private static final int SCROLL_BAR_X = 169;
     private static final int SCROLL_BAR_Y = 18;
     private static final int SCROLLER_HEIGHT = 15;
@@ -63,7 +68,10 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     @Override
     protected void init() {
         super.init();
-        searchBox = new EditBox(font, leftPos + 62, topPos + 4, 86, 12, Component.empty());
+        // バニラのクリエイティブ検索と同じく、欄の絵の上に枠なしで置く（文字位置は欄の左上から +3,+2）。
+        searchBox = new EditBox(font, leftPos + SEARCH_FIELD_X + 3, topPos + SEARCH_FIELD_Y + 2, 80, 9, Component.empty());
+        searchBox.setBordered(false);
+        searchBox.setTextColor(0xFFFFFF);
         searchBox.setMaxLength(100);
         searchBox.setResponder(text -> scrollOffset = 0);
         addRenderableWidget(searchBox);
@@ -170,6 +178,7 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         renderStorageBackground(graphics, leftPos, topPos, ControllerListMenu.IMAGE_WIDTH, imageHeight - 114);
+        renderSearchField(graphics);
         // 升は本体の slots_background から (7,17) に敷く。
         int visibleCells = menu.rows() * ControllerListMenu.COLUMNS;
         for (int i = 0; i < visibleCells; i++) {
@@ -193,8 +202,19 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
             ItemStack display = entry.template().copy();
             display.setCount(1);
             graphics.renderItem(display, x + 1, y + 1);
+        }
+        // 個数は全部のアイテムを描いた後にまとめて描く（右隣のアイテムに上書きされないように）。
+        for (int i = 0; i < visibleCells; i++) {
+            int index = offset + i;
+            if (index >= entries.size()) {
+                break;
+            }
+            ControllerListEntry entry = entries.get(index);
             if (entry.count() > 1) {
-                drawScaledCount(graphics, formatCount(entry.count()), x, y);
+                int col = i % ControllerListMenu.COLUMNS;
+                int row = i / ControllerListMenu.COLUMNS;
+                drawScaledCount(graphics, formatCount(entry.count()),
+                        leftPos + GRID_X + col * CELL, topPos + GRID_Y + row * CELL);
             }
         }
         renderScrollbar(graphics, entries.size());
@@ -209,17 +229,37 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
             middle = (height / 2 - 150) * 2;
             graphics.blit(BACKGROUND, x, y + 17 + half, 0, 17, width, middle, 256, 256);
         }
-        graphics.blit(BACKGROUND, x, y + 17 + half + middle, 0, 256 - (97 + half), width, 97 + half, 256, 256);
+        int bottomY = y + 17 + half + middle;
+        int bottomTop = 256 - (97 + half);
+        // wider テクスチャの下の板（プレイヤー持ち物）は絵の中で左3px内側にある。
+        // 下の板の部分だけ u=3 から幅-6 で描いて左端を上の板にそろえる（右側だけ6px段差）。
+        int join = 173;
+        graphics.blit(BACKGROUND, x, bottomY, 0, bottomTop, width, join - bottomTop, 256, 256);
+        graphics.blit(BACKGROUND, x, bottomY + join - bottomTop, 3, join, width - 6, 256 - join, 256, 256);
+    }
+
+    /** バニラのクリエイティブ検索タブの欄の絵 (80,4) の90x12を、端を保ったまま幅86へ伸ばす。 */
+    private void renderSearchField(GuiGraphics graphics) {
+        int x = leftPos + SEARCH_FIELD_X;
+        int y = topPos + SEARCH_FIELD_Y;
+        graphics.blit(SEARCH_TAB, x, y, 80, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
+        for (int i = 2; i < SEARCH_FIELD_WIDTH - 2; i++) {
+            graphics.blit(SEARCH_TAB, x + i, y, 90, 4, 1, SEARCH_FIELD_HEIGHT, 256, 256);
+        }
+        graphics.blit(SEARCH_TAB, x + SEARCH_FIELD_WIDTH - 2, y, 168, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
     }
 
     private void renderScrollbar(GuiGraphics graphics, int totalEntries) {
         int trackX = leftPos + SCROLL_BAR_X;
         int trackY = topPos + SCROLL_BAR_Y;
         int trackHeight = menu.rows() * CELL - 2;
-        // バニラの検索タブの溝を縦に伸ばす。
+        // バニラの検索タブの溝を縦に伸ばす。中段は溝の中の1行を繰り返す
+        // （溝の絵より下の行まで伸ばすと、タブ画像の別の絵が溝の下半分に漏れる）。
         graphics.blit(SEARCH_TAB, trackX, trackY, 175, 17, 12, 2, 256, 256);
         if (trackHeight > 4) {
-            graphics.blit(SEARCH_TAB, trackX, trackY + 2, 175, 57, 12, trackHeight - 4, 256, 256);
+            for (int i = 0; i < trackHeight - 4; i++) {
+                graphics.blit(SEARCH_TAB, trackX, trackY + 2 + i, 175, 57, 12, 1, 256, 256);
+            }
         }
         graphics.blit(SEARCH_TAB, trackX, trackY + trackHeight - 2, 175, 127, 12, 2, 256, 256);
 
