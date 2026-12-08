@@ -1,7 +1,8 @@
 package com.kuronami.ssextras.compost;
 
+import com.kuronami.ssextras.client.DynamicTextWidget;
+
 import com.kuronami.ssextras.Constants;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
@@ -43,22 +44,16 @@ public final class CompostUpgradeRegistration {
                     Component.translatable("gui.ssextras.upgrades.compost.tooltip"));
             this.filterLogicControl = addHideableChild(new FilterLogicControl.Basic(
                     screen, new Position(x + 3, y + 24), container.getFilterLogicContainer(), 3));
+            // 段はタブの子にして、タブの枠がその分だけ伸びるようにする。
+            addHideableChild(new DynamicTextWidget(
+                    new Position(x + 3, y + 24 + filterLogicControl.getHeight() + 4),
+                    () -> Component.translatable("gui.ssextras.upgrades.compost.stage",
+                            getContainer().getUpgradeWrapper().getStage())));
         }
 
         @Override
         protected void moveSlotsToTab() {
             filterLogicControl.moveSlotsToView();
-        }
-
-        @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            super.render(graphics, mouseX, mouseY, partialTick);
-            if (isOpen) {
-                int stage = getContainer().getUpgradeWrapper().getStage();
-                graphics.drawString(font,
-                        Component.translatable("gui.ssextras.upgrades.compost.stage", stage),
-                        x + 4, y + 112, 0xFFFFFF, false);
-            }
         }
     }
 }

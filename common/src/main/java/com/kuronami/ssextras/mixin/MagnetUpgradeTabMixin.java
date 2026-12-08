@@ -7,14 +7,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.UpgradeSettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.Button;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ButtonDefinitions;
-import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.WidgetBase;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.magnet.MagnetUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.magnet.MagnetUpgradeTab;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -28,16 +27,14 @@ import java.util.List;
  * ボタンは本体の {@code ButtonDefinitions.REMOVE_TAG}（−）/ {@code ADD_TAG}（+）を使う。
  */
 @Mixin(MagnetUpgradeTab.class)
-public abstract class MagnetUpgradeTabMixin {
+public abstract class MagnetUpgradeTabMixin extends UpgradeSettingsTab<MagnetUpgradeContainer> {
 
-    @Shadow
-    protected int x;
-
-    @Shadow
-    protected int y;
-
-    @Shadow
-    protected abstract <U extends WidgetBase> U addHideableChild(U child);
+    // x・y・addHideableChild は親クラス（WidgetBase・Tab）の物で、@Shadow では引けない。
+    // 本体と同じ親を継いで直接使う。このコンストラクタは Mixin の適用時に捨てられる。
+    private MagnetUpgradeTabMixin(MagnetUpgradeContainer container, Position position, StorageScreenBase<?> screen,
+                  Component title, Component tooltip) {
+        super(container, position, screen, title, tooltip);
+    }
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void ssextras$addRangeControls(MagnetUpgradeContainer container, Position position,
@@ -51,14 +48,15 @@ public abstract class MagnetUpgradeTabMixin {
         minus.setTooltip(List.of(Component.translatable("gui.ssextras.magnet.range")));
         addHideableChild(minus);
 
-        Button plus = new Button(new Position(x + 59, y + 24), ButtonDefinitions.ADD_TAG,
+        Button plus = new Button(new Position(x + 75, y + 24), ButtonDefinitions.ADD_TAG,
                 button -> ssextras$changeRange(container, 1));
         plus.setTooltip(List.of(Component.translatable("gui.ssextras.magnet.range")));
         addHideableChild(plus);
 
-        addHideableChild(new DynamicTextWidget(new Position(x + 81, y + 29),
-                () -> Component.translatable("gui.ssextras.magnet.range_value",
-                        MagnetRangeAccess.getRange(container.getUpgradeWrapper()))));
+        // 値は − と + の間に数字だけで出す。ラベルを右に足すとタブが画面の外へはみ出す。
+        addHideableChild(DynamicTextWidget.centered(new Position(x + 57, y + 29), 18,
+                () -> Component.literal(Integer.toString(
+                        MagnetRangeAccess.getRange(container.getUpgradeWrapper())))));
     }
 
     private static void ssextras$changeRange(MagnetUpgradeContainer container, int direction) {

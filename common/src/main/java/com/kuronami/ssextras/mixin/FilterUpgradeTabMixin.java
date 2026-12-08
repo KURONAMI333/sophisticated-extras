@@ -7,12 +7,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
-import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.WidgetBase;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.UpgradeSettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.filter.FilterUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.filter.FilterUpgradeTab;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -25,7 +24,7 @@ import java.util.EnumSet;
  * フィルタのスロットは {@code y+44} から始まるので重ならない。
  */
 @Mixin(FilterUpgradeTab.class)
-public abstract class FilterUpgradeTabMixin {
+public abstract class FilterUpgradeTabMixin extends UpgradeSettingsTab<FilterUpgradeContainer> {
 
     private static final String[] LETTERS = {"D", "U", "N", "S", "W", "E"};
     private static final String[] LANG_KEYS = {
@@ -37,14 +36,12 @@ public abstract class FilterUpgradeTabMixin {
             "gui.ssextras.filter.face.east"
     };
 
-    @Shadow
-    protected int x;
-
-    @Shadow
-    protected int y;
-
-    @Shadow
-    protected abstract <U extends WidgetBase> U addHideableChild(U child);
+    // x・y・addHideableChild は親クラス（WidgetBase・Tab）の物で、@Shadow では引けない。
+    // 本体と同じ親を継いで直接使う。このコンストラクタは Mixin の適用時に捨てられる。
+    private FilterUpgradeTabMixin(FilterUpgradeContainer container, Position position, StorageScreenBase<?> screen,
+                  Component title, Component tooltip) {
+        super(container, position, screen, title, tooltip);
+    }
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void ssextras$addFaceToggles(FilterUpgradeContainer container, Position position,

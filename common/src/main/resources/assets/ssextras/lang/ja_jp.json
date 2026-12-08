@@ -5,7 +5,6 @@
   "gui.ssextras.upgrades.compost.tooltip": "堆肥の設定",
   "gui.ssextras.upgrades.compost.stage": "段階: %s",
   "gui.ssextras.magnet.range": "範囲",
-  "gui.ssextras.magnet.range_value": "範囲: %s",
   "gui.ssextras.filter.face.down": "下",
   "gui.ssextras.filter.face.up": "上",
   "gui.ssextras.filter.face.north": "北",

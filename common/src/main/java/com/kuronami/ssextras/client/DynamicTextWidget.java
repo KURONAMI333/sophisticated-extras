@@ -16,9 +16,19 @@ public class DynamicTextWidget extends WidgetBase {
 
     private final Supplier<Component> textSupplier;
     private final int color;
+    private int centerWidth;
+
+    /** 幅 {@code width} の枠の中央に文字を置く。 */
+    public static DynamicTextWidget centered(Position position, int width, Supplier<Component> textSupplier) {
+        DynamicTextWidget widget = new DynamicTextWidget(position, textSupplier);
+        widget.centerWidth = width;
+        widget.updateDimensions(width, 9);
+        return widget;
+    }
 
     public DynamicTextWidget(Position position, Supplier<Component> textSupplier) {
-        this(position, textSupplier, 0xFFFFFF);
+        // バニラの画面の見出しと同じ色。本体のタブも明るい灰色の地なので白では読めない。
+        this(position, textSupplier, 0x404040);
     }
 
     public DynamicTextWidget(Position position, Supplier<Component> textSupplier, int color) {
@@ -36,6 +46,8 @@ public class DynamicTextWidget extends WidgetBase {
 
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.drawString(font, textSupplier.get(), x, y, color, false);
+        Component text = textSupplier.get();
+        int drawX = centerWidth > 0 ? x + (centerWidth - font.width(text)) / 2 : x;
+        graphics.drawString(font, text, drawX, y, color, false);
     }
 }
