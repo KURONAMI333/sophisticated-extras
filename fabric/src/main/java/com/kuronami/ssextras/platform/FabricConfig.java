@@ -24,9 +24,11 @@ public final class FabricConfig {
     private static final String FILE_NAME = "ssextras.json";
     private static final String AUTO_DISPLAY_ENABLED = "autoDisplayEnabled";
     private static final String MAGNET_RANGE_ENABLED = "magnetRangeEnabled";
+    private static final String FILTER_FACES_ENABLED = "filterFacesEnabled";
 
     private static Boolean autoDisplayEnabled;
     private static Boolean magnetRangeEnabled;
+    private static Boolean filterFacesEnabled;
 
     private FabricConfig() {
     }
@@ -45,10 +47,18 @@ public final class FabricConfig {
         return magnetRangeEnabled;
     }
 
+    public static synchronized boolean filterFacesEnabled() {
+        if (filterFacesEnabled == null) {
+            load();
+        }
+        return filterFacesEnabled;
+    }
+
     private static void load() {
         JsonObject json = read();
         autoDisplayEnabled = value(json, AUTO_DISPLAY_ENABLED);
         magnetRangeEnabled = value(json, MAGNET_RANGE_ENABLED);
+        filterFacesEnabled = value(json, FILTER_FACES_ENABLED);
     }
 
     private static boolean value(JsonObject json, String key) {
@@ -77,6 +87,7 @@ public final class FabricConfig {
         JsonObject json = new JsonObject();
         json.addProperty(AUTO_DISPLAY_ENABLED, true);
         json.addProperty(MAGNET_RANGE_ENABLED, true);
+        json.addProperty(FILTER_FACES_ENABLED, true);
         try {
             Files.createDirectories(path.getParent());
             try (Writer writer = Files.newBufferedWriter(path)) {

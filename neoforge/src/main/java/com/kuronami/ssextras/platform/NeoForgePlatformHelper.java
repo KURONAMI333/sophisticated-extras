@@ -37,4 +37,10 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
         return !Config.SPEC.isLoaded() || Config.MAGNET_RANGE_ENABLED.get();
     }
+
+    @Override
+    public boolean isFilterFacesEnabled() {
+
+        return !Config.SPEC.isLoaded() || Config.FILTER_FACES_ENABLED.get();
+    }
 }

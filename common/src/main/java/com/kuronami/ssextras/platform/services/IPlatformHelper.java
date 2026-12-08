@@ -39,6 +39,13 @@ public interface IPlatformHelper {
     boolean isMagnetRangeEnabled();
 
     /**
+     * フィルタ・アップグレードを面ごとに効かせる機能が有効か。config の既定は有効。
+     *
+     * @return 有効なら true。
+     */
+    boolean isFilterFacesEnabled();
+
+    /**
      * Gets the name of the environment type as a string.
      *
      * @return The name of the environment type.

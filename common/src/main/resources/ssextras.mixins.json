@@ -7,10 +7,13 @@
   "mixins": [
     "BlockEntityChangedMixin",
     "MagnetRadiusMixin",
-    "MagnetContainerPacketMixin"
+    "MagnetContainerPacketMixin",
+    "FilterContainerPacketMixin",
+    "StorageExternalHandlerMixin"
   ],
   "client": [
-    "MagnetUpgradeTabMixin"
+    "MagnetUpgradeTabMixin",
+    "FilterUpgradeTabMixin"
   ],
   "server": [],
   "injectors": {

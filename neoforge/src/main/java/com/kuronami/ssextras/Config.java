@@ -17,6 +17,10 @@ public final class Config {
             .comment("Allow lowering each magnet upgrade's pickup range below the server magnet range.")
             .define("magnetRangeEnabled", true);
 
+    public static final ModConfigSpec.BooleanValue FILTER_FACES_ENABLED = BUILDER
+            .comment("Allow restricting a filter upgrade to selected block faces.")
+            .define("filterFacesEnabled", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {

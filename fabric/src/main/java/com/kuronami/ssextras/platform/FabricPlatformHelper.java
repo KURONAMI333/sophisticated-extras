@@ -33,4 +33,10 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
         return FabricConfig.magnetRangeEnabled();
     }
+
+    @Override
+    public boolean isFilterFacesEnabled() {
+
+        return FabricConfig.filterFacesEnabled();
+    }
 }
