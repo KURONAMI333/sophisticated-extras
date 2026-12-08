@@ -14,6 +14,7 @@ shapeless [他MODの箱 + minecraft:lever] -> sophisticatedstorage:chest/barrel�
 使い方: python3 tools/gen_compat_recipes.py
 出力先: common/src/main/resources/data/ssextras/recipe/（1.21.1）
       fabric-1.20.1/src/main/resources/data/ssextras/recipe/（1.20.1 Fabric）
+      forge-1.20.1/src/main/resources/data/ssextras/recipes/（1.20.1 Forge）
 
 1.20.1 版は本体がデータコンポーネントを持たないため、結果の木は NBT
 {woodType:"<wood>"} で付ける（本体 1.20.1 の oak_chest.json と同じ形）。

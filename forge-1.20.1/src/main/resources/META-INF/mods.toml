@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${license}"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/ss-extras"
+
+[[mods]]
+modId="${mod_id}"
+version="${version}"
+displayName="${mod_name}"
+authors="${mod_author}"
+description='''${description}'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+# Forge 1.20.1 固有の旧構文（LOADERS.md 正本）:
+# dependency の required は mandatory=true。type="required" を書くとロード失敗する。
+
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="${forge_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="sophisticatedcore"
+    mandatory=true
+    versionRange="[1.5.44,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="sophisticatedstorage"
+    mandatory=true
+    versionRange="[1.5.28,)"
+    ordering="AFTER"
+    side="BOTH"

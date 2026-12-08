@@ -1,0 +1,27 @@
+{
+  "conditions": [
+    {
+      "type": "forge:item_exists",
+      "item": "carved_wood:mangrove_chest"
+    },
+    {
+      "type": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedstorage:chest"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "carved_wood:mangrove_chest"
+    },
+    {
+      "item": "minecraft:lever"
+    }
+  ],
+  "result": {
+    "item": "sophisticatedstorage:chest",
+    "count": 1,
+    "nbt": "{woodType:\"mangrove\"}"
+  }
+}

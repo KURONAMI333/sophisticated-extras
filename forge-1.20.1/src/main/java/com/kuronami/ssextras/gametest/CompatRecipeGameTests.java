@@ -1,0 +1,91 @@
+package com.kuronami.ssextras.gametest;
+
+import com.kuronami.ssextras.Constants;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.p3pp3rf1y.sophisticatedstorage.item.WoodStorageBlockItem;
+
+import java.util.Optional;
+
+/**
+ * 他MODの箱から SS の箱を作る変換レシピの確認。
+ * 対象の MOD が読み込まれていない時はそのまま succeed（skip）にする。
+ */
+@GameTestHolder(Constants.MOD_ID)
+public class CompatRecipeGameTests {
+
+    private static final net.minecraft.core.BlockPos POS = new net.minecraft.core.BlockPos(1, 1, 1);
+
+
+    private static Item item(String id) {
+        return BuiltInRegistries.ITEM.get(new ResourceLocation(id));
+    }
+
+    private static WoodType expectedWoodType(String name) {
+        return switch (name) {
+            case "spruce" -> WoodType.SPRUCE;
+            case "oak" -> WoodType.OAK;
+            default -> throw new IllegalArgumentException(name);
+        };
+    }
+
+    private static void check(GameTestHelper helper, String modId, String ingredientId,
+                              String recipePath, String expectedWood) {
+        if (!ModList.get().isLoaded(modId)) {
+            return;
+        }
+        Item ingredient = item(ingredientId);
+        if (ingredient == Items.AIR) {
+            helper.fail("mod " + modId + " is loaded but item " + ingredientId + " is missing", POS);
+            return;
+        }
+        ResourceLocation recipeId = new ResourceLocation(Constants.MOD_ID, recipePath);
+        Optional<? extends net.minecraft.world.item.crafting.Recipe<?>> found =
+                helper.getLevel().getRecipeManager().byKey(recipeId);
+        if (found.isEmpty()) {
+            helper.fail("recipe " + recipeId + " was not loaded although " + modId + " is present", POS);
+            return;
+        }
+        if (!(found.get() instanceof CraftingRecipe recipe)) {
+            helper.fail("recipe " + recipeId + " is not a crafting recipe", POS);
+            return;
+        }
+        // Forge 1.20.1 の CraftingRecipe は CraftingContainer で assemble するため、
+        // ここではレシピの結果定義（NBT 込み）を直接見る。
+        ItemStack result = recipe.getResultItem(helper.getLevel().registryAccess());
+        if (result.isEmpty()) {
+            helper.fail("recipe " + recipeId + " produced nothing for " + ingredientId + " + lever", POS);
+            return;
+        }
+        Optional<WoodType> woodType = WoodStorageBlockItem.getWoodType(result);
+        if (woodType.isEmpty() || woodType.get() != expectedWoodType(expectedWood)) {
+            helper.fail("recipe " + recipeId + " wood_type=" + woodType + ", expected " + expectedWood, POS);
+        }
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void carvedWoodSpruceChestKeepsWoodType(GameTestHelper helper) {
+        check(helper, "carved_wood", "carved_wood:spruce_chest",
+                "spruce_chest_from_carved_wood_spruce_chest", "spruce");
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void carvedWoodPaleOakBarrelFallsBackToOak(GameTestHelper helper) {
+        check(helper, "carved_wood", "carved_wood:pale_oak_barrel",
+                "oak_barrel_from_carved_wood_pale_oak_barrel", "oak");
+        helper.succeed();
+    }
+}

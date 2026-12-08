@@ -1,0 +1,27 @@
+{
+  "conditions": [
+    {
+      "type": "forge:item_exists",
+      "item": "carved_wood:birch_barrel"
+    },
+    {
+      "type": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedstorage:barrel"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "carved_wood:birch_barrel"
+    },
+    {
+      "item": "minecraft:lever"
+    }
+  ],
+  "result": {
+    "item": "sophisticatedstorage:barrel",
+    "count": 1,
+    "nbt": "{woodType:\"birch\"}"
+  }
+}

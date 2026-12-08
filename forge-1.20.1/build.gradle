@@ -1,0 +1,130 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+    id 'org.parchmentmc.librarian.forgegradle' version '1.+'
+}
+
+version = mod_version
+group = project.group
+
+base {
+    archivesName = "${mod_id}-forge-${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'parchment', version: "${parchment_mappings_version}-${parchment_minecraft_version}"
+
+    copyIdeResources = true
+
+    // 本番 jar の mixin 解決用に refmap を SRG 名で書き直す（開発時は Mojang 名のまま）。
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+        client { workingDirectory project.file('run') }
+        server {
+            workingDirectory project.file('run')
+            args '--nogui'
+        }
+        gameTestServer {
+            workingDirectory project.file('run')
+            args '--nogui'
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+    }
+}
+
+repositories {
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
+    maven {
+        name = 'ParchmentMC'
+        url = 'https://maven.parchmentmc.org'
+    }
+}
+
+configurations {
+    // 開発時ランにホスト MOD を載せる。配布 jar には入らない（compileOnly）。
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // ホスト MOD（compileOnly + fg.deobf）。本体 jar には同梱されず、必須依存として宣言される。
+    compileOnly fg.deobf("maven.modrinth:sophisticated-core:${core_version_id}")
+    compileOnly fg.deobf("maven.modrinth:sophisticated-storage:${storage_version_id}")
+    localRuntime fg.deobf("maven.modrinth:sophisticated-core:${core_version_id}")
+    localRuntime fg.deobf("maven.modrinth:sophisticated-storage:${storage_version_id}")
+    // 変換レシピの GameTest 確用（開発時だけ。無ければテストは skip する）。
+    localRuntime fg.deobf("maven.modrinth:carved-wood:RQFo8J6j")
+}
+
+processResources {
+    var expandProps = [
+            'version'              : version,
+            'mod_name'             : mod_name,
+            'mod_author'           : mod_author,
+            'mod_id'               : mod_id,
+            'license'              : mod_license,
+            'description'          : project.description,
+            'minecraft_version_range': minecraft_version_range,
+            'forge_version_range'  : forge_version_range,
+            'loader_version_range' : loader_version_range,
+    ]
+    filesMatching(['pack.mcmeta', 'META-INF/mods.toml']) {
+        expand expandProps
+    }
+    inputs.properties(expandProps)
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_name,
+                'Specification-Vendor'  : mod_author,
+                'Specification-Version' : project.jar.archiveVersion,
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.jar.archiveVersion,
+                'Implementation-Vendor' : mod_author,
+                'Built-On-Minecraft'    : minecraft_version
+        ])
+    }
+
+    // LICENSE は repo root にのみ置く。cell は独立 build なので ../ 相対で参照し、
+    // inputs.file() で不在時に build を落とす（PORTING_CHECKLIST §13）。
+    def licenseFile = file('../LICENSE')
+    def licenseRenamed = "LICENSE_${mod_name}"
+    inputs.file(licenseFile)
+    from(licenseFile) { rename { licenseRenamed } }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// GameTest server 用に jar を run/mods へコピーする（datapack とクラススキャンのため）。
+def copyModJarToRun = tasks.register('copyModJarToRun', Copy) {
+    dependsOn tasks.named('jar')
+    from tasks.named('jar').map { it.archiveFile.get().asFile }
+    into file('run/mods')
+}
+tasks.configureEach {
+    if (name == 'runGameTestServer') {
+        dependsOn copyModJarToRun
+    }
+}
