@@ -16,5 +16,6 @@
   "gui.ssextras.controller_list.sort.name": "Name",
   "gui.ssextras.controller_list.sort.mod": "MOD",
   "gui.ssextras.controller_list.sort.ascending": "Ascending",
-  "gui.ssextras.controller_list.sort.descending": "Descending"
+  "gui.ssextras.controller_list.sort.descending": "Descending",
+  "upgrade_group.ssextras.compost": "Compost Upgrades"
 }

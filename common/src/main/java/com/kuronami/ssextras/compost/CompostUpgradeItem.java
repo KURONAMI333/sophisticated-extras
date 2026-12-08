@@ -16,15 +16,26 @@ public class CompostUpgradeItem extends UpgradeItemBase<CompostUpgradeWrapper> {
 
     private static final int FILTER_SLOTS = 9;
 
+    /**
+     * 本体の単体アップグレード（マグネット・フィルタ等）はグループの上限を
+     * 本体の共有設定（既定では無制限）に任せている。コンポストだけグループなし
+     * {@code NONE} を共有すると上限の数え方が他のアップグレードと混ざるため、
+     * 本体の {@code StackUpgradeItem} と同じ形で専用グループを持つ。
+     */
+    public static final UpgradeGroup UPGRADE_GROUP =
+            new UpgradeGroup("compost", "upgrade_group.ssextras.compost");
+
     private static final IUpgradeCountLimitConfig LIMITS = new IUpgradeCountLimitConfig() {
         @Override
         public int getMaxUpgradesPerStorage(String storageType, ResourceLocation upgradeId) {
+            // この種別自体は1箱に1つまで（グループ上限と合わせて二重に数える）。
             return 1;
         }
 
         @Override
         public int getMaxUpgradesInGroupPerStorage(String storageType, UpgradeGroup group) {
-            return 1;
+            return group != null && UPGRADE_GROUP.name().equals(group.name())
+                    ? 1 : Integer.MAX_VALUE;
         }
     };
 
@@ -52,6 +63,11 @@ public class CompostUpgradeItem extends UpgradeItemBase<CompostUpgradeWrapper> {
     @Override
     public List<UpgradeConflictDefinition> getUpgradeConflicts() {
         return List.of();
+    }
+
+    @Override
+    public UpgradeGroup getUpgradeGroup() {
+        return UPGRADE_GROUP;
     }
 
     public int getFilterSlotCount() {

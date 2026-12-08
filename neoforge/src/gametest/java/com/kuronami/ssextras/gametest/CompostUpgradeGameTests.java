@@ -5,7 +5,10 @@ import com.kuronami.ssextras.compost.CompostUpgradeItem;
 import com.kuronami.ssextras.compost.CompostUpgradeWrapper;
 import com.kuronami.ssextras.compost.NeoForgeCompostItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.tags.TagKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +20,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
+import net.p3pp3rf1y.sophisticatedstorage.init.ModItems;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
@@ -180,6 +184,29 @@ public class CompostUpgradeGameTests {
                 });
         if (item.isCompatibleWith(other)) {
             helper.fail("the compost upgrade must not be compatible with non-storage wrappers", POS);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void compostAndMagnetShareAChest(GameTestHelper helper) {
+        StorageBlockEntity storage = place(helper);
+        ItemStack remainder = storage.getStorageWrapper().getUpgradeHandler()
+                .insertItem(1, new ItemStack(ModItems.MAGNET_UPGRADE.get()), false);
+        if (!remainder.isEmpty()) {
+            helper.fail("the magnet upgrade should fit next to the compost upgrade", POS);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void compostStaysInStorageUpgradeTag(GameTestHelper helper) {
+        TagKey<Item> tag = TagKey.create(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("sophisticatedstorage", "upgrade"));
+        if (!new ItemStack(NeoForgeCompostItems.COMPOST_UPGRADE.get()).is(tag)) {
+            helper.fail("the compost upgrade must stay in the sophisticatedstorage:upgrade tag", POS);
         }
         helper.succeed();
     }

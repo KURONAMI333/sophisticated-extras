@@ -16,5 +16,6 @@
   "gui.ssextras.controller_list.sort.name": "名前",
   "gui.ssextras.controller_list.sort.mod": "MOD",
   "gui.ssextras.controller_list.sort.ascending": "昇順",
-  "gui.ssextras.controller_list.sort.descending": "降順"
+  "gui.ssextras.controller_list.sort.descending": "降順",
+  "upgrade_group.ssextras.compost": "堆肥アップグレード"
 }
