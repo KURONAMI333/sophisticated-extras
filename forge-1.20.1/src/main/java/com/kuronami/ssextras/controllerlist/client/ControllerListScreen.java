@@ -35,6 +35,10 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
             new ResourceLocation("sophisticatedcore", "textures/gui/slots_background.png");
     private static final ResourceLocation SEARCH_TAB =
             new ResourceLocation("minecraft", "textures/gui/container/creative_inventory/tab_item_search.png");
+    // バニラと同じく tabs.png の (232,0) の 12x15 をつまみとして blit する
+    // （CreativeModeInventoryScreen が tabs.png の (232,0) を描く。javap で確認）。
+    private static final ResourceLocation SCROLLER_TEXTURE =
+            new ResourceLocation("minecraft", "textures/gui/container/creative_inventory/tabs.png");
 
     private static final int GRID_X = 8;
     private static final int GRID_Y = 18;
@@ -264,8 +268,7 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         int maxScroll = Math.max(1, totalEntries - visible);
         int thumbOffset = totalEntries <= visible ? 0
                 : (trackHeight - thumbHeight) * scrollOffset / maxScroll;
-        // Forge 1.20.1 には blitSprite が無いため、tab_item_search.png の中から scroller を切り取る。
-        graphics.blit(SEARCH_TAB, trackX, trackY + 1 + thumbOffset, 175, 129, 12, SCROLLER_HEIGHT, 256, 256);
+        graphics.blit(SCROLLER_TEXTURE, trackX, trackY + 1 + thumbOffset, 232, 0, 12, SCROLLER_HEIGHT);
     }
 
     private static String formatCount(long count) {
