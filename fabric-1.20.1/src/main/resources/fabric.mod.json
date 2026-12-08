@@ -1,0 +1,37 @@
+{
+    "schemaVersion": 1,
+    "id": "${mod_id}",
+    "version": "${version}",
+    "name": "${mod_name}",
+    "description": "${description}",
+    "authors": [
+        "${mod_author}"
+    ],
+    "contact": {
+        "homepage": "https://www.curseforge.com/minecraft/mc-mods/ss-extras",
+        "sources": "https://github.com/KURONAMI333/ss-extras"
+    },
+    "license": "${license}",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "com.kuronami.ssextras.Ssextras"
+        ],
+        "client": [
+            "com.kuronami.ssextras.compost.FabricCompostClient",
+            "com.kuronami.ssextras.controllerlist.FabricControllerListClient"
+        ]
+    },
+    "mixins": [
+        "${mod_id}.mixins.json"
+    ],
+    "depends": {
+        "fabricloader": ">=0.16.9",
+        "fabric-api": ">=0.92.2+1.20.1",
+        "minecraft": "~1.20.1",
+        "java": ">=17",
+        "sophisticatedcore": "*",
+        "sophisticatedstorage": "*",
+        "forgeconfigapiport": ">=8.0.0"
+    }
+}
