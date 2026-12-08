@@ -1,0 +1,257 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+version = mod_version
+group = mod_group_id
+
+sourceSets {
+    // 開発専用の GameTest 足場。jar タスクの入力は main だけなので、この source set は
+    // 出荷 jar に入らない（26.x の GameTest は実レジストリ minecraft:test_instance に載り、
+    // そのレジストリはクライアント join の configuration フェーズで同期される。出荷物が
+    // テストを登録すると利用者のワールド生成が固まる）。
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude("**/*.bbmodel")
+    exclude("src/generated/**/.cache")
+}
+
+repositories {
+    // Modrinth maven (Sophisticated Storage / Sophisticated Core 本体)
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
+}
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = project.neo_version
+
+    addModdingDependenciesTo sourceSets.gametest
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        // GameTest を登録するだけの開発専用 mod。gameTestServer の run にしか読み込ませない。
+        "${mod_id}_gametest" {
+            sourceSet(sourceSets.gametest)
+        }
+    }
+
+    runs {
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // 既定は「登録済みの mod 全部」。テスト mod が client/server にも載らないよう明示する。
+            loadedMods = [project.neoForge.mods.getByName(mod_id)]
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        // Headless behaviour tests: ./gradlew runGameTestServer
+        gameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.gametest
+            loadedMods = [
+                    project.neoForge.mods.getByName(mod_id),
+                    project.neoForge.mods.getByName("${mod_id}_gametest")
+            ]
+        }
+
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+    }
+
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+// ─────────────────────────────────────────────────────────────
+// Dependencies
+// 公開 jar には compileOnly + localRuntime のいずれもバンドルされない
+// ─────────────────────────────────────────────────────────────
+dependencies {
+    // ─── Production (本MODが連携する Sophisticated Storage 本体) ───
+    compileOnly "maven.modrinth:sophisticated-core:${ss_core_version}"
+    compileOnly "maven.modrinth:sophisticated-storage:${ss_storage_version}"
+
+    // ─── Dev-only (runClient / runGameTestServer 用、公開 jar には含まれない) ─────
+    localRuntime "maven.modrinth:sophisticated-core:${ss_core_version}"
+    localRuntime "maven.modrinth:sophisticated-storage:${ss_storage_version}"
+    // 変換レシピの確認用（26.3 には対象 MOD が無いため載せない。CompatRecipeGameTests は
+    // carved_wood が無い環境ではそのまま succeed する）。
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/repo"
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
+
+// LICENSE jar 同梱
+// LICENSE は repo root にのみ置く (各 cell は独立 build なので相対参照する)
+def licenseFile = file('../LICENSE')
+def licenseRenamed = "LICENSE_${mod_id}"
+tasks.named('jar', Jar).configure {
+    inputs.file(licenseFile)
+    from(licenseFile) { rename { licenseRenamed } }
+}
+
+tasks.named('jar').configure {
+    archiveFileName = "${mod_id}-${mod_version}+neoforge-${minecraft_version}.jar"
+}
+
+// 出荷 jar にテスト足場が混ざっていないことの機械チェック。
+// 26.x の GameTest は実レジストリ (minecraft:test_instance) に載り、そのレジストリは
+// クライアント join の configuration フェーズで同期される。出荷物にテスト登録が残ると
+// 利用者の環境でワールド生成が固まる。クラス名だけでなく gametest フレームワークへの
+// 参照 (定数プール) と gametest 用の structure も見る。
+tasks.register('verifyNoTestScaffoldingInJar') {
+    group = 'verification'
+    description = 'Fails if a shipped jar contains GameTest scaffolding (classes, framework references or test structures).'
+
+    var archiveTasks = tasks.matching { it.name == 'jar' }
+    dependsOn(archiveTasks)
+    inputs.files(project.provider { archiveTasks.collect { it.archiveFile.get().asFile } })
+    var stamp = layout.buildDirectory.file("reports/no-test-scaffolding/${project.name}.txt")
+    outputs.file(stamp)
+
+    doLast {
+        var forbiddenReferences = [
+                'net/minecraft/gametest',
+                'RegisterGameTestsEvent',
+                'GameTestInstance',
+                'GameTestHelper',
+                'TEST_INSTANCE'
+        ]
+        var testClassPattern = java.util.regex.Pattern.compile('.*/[A-Za-z0-9_$]*Tests?([$][^/]*)?[.]class')
+        var testDirPattern = java.util.regex.Pattern.compile('(?i)(.*/)?tests?/.*')
+        var structurePattern = java.util.regex.Pattern.compile('data/[^/]+/structure/.*')
+        var scan = { File archive ->
+            var offences = []
+            new java.util.zip.ZipFile(archive).withCloseable { zip ->
+                zip.entries().each { entry ->
+                    if (entry.directory) {
+                        return
+                    }
+                    var name = entry.name
+                    if (name.toLowerCase(Locale.ROOT).contains('gametest')) {
+                        offences.add(name + '  (entry name)')
+                    } else if (testDirPattern.matcher(name).matches()) {
+                        offences.add(name + '  (test directory)')
+                    } else if (testClassPattern.matcher(name).matches()) {
+                        offences.add(name + '  (test class name)')
+                    } else if (structurePattern.matcher(name).matches()) {
+                        offences.add(name + '  (gametest structure template)')
+                    } else if (name.endsWith('.class')) {
+                        var bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+                        var text = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1)
+                        var hit = forbiddenReferences.find { text.contains(it) }
+                        if (hit != null) {
+                            offences.add(name + '  (references ' + hit + ')')
+                        }
+                    }
+                }
+            }
+            return offences
+        }
+
+        var lines = []
+        var failures = []
+        archiveTasks.each { archiveTask ->
+            var archive = archiveTask.archiveFile.get().asFile
+            var offences = scan(archive)
+            if (offences.isEmpty()) {
+                lines.add('OK ' + archive.name + ': no test scaffolding')
+            } else {
+                lines.add('FAIL ' + archive.name)
+                offences.each { lines.add('  ' + it) }
+                failures.add(archive.name + ' ships test scaffolding:' + System.lineSeparator()
+                        + offences.collect { '  - ' + it }.join(System.lineSeparator()))
+            }
+        }
+        var stampFile = stamp.get().asFile
+        stampFile.parentFile.mkdirs()
+        stampFile.text = lines.join(System.lineSeparator()) + System.lineSeparator()
+        if (failures.isEmpty()) {
+            var names = archiveTasks.collect { it.archiveFile.get().asFile.name }.join(', ')
+            logger.lifecycle('verifyNoTestScaffoldingInJar: OK — ' + project.path + ' (' + names + ')')
+        } else {
+            throw new GradleException(failures.join(System.lineSeparator()))
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyNoTestScaffoldingInJar')
+}

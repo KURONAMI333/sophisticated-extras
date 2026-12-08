@@ -1,0 +1,22 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kuronami.ssextras.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockEntityChangedMixin",
+    "MagnetRadiusMixin",
+    "MagnetContainerPacketMixin",
+    "FilterContainerPacketMixin",
+    "StorageExternalHandlerMixin",
+    "ChestAutoMergeMixin"
+  ],
+  "client": [
+    "MagnetUpgradeTabMixin",
+    "FilterUpgradeTabMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
