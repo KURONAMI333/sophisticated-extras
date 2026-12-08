@@ -33,12 +33,18 @@ public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrap
     public CompostUpgradeWrapper(IStorageWrapper storageWrapper, ItemStack upgrade,
                                  Consumer<ItemStack> upgradeSaveHandler) {
         super(storageWrapper, upgrade, upgradeSaveHandler);
-        this.filterLogic = CompostHostAccess.newFilterLogic(
-                upgrade, upgradeSaveHandler, upgradeItem.getFilterSlotCount());
-        CompostHostAccess.ensureFilterSlotCount(filterLogic, upgradeItem.getFilterSlotCount());
-        if (!filterLogic.isAllowList()) {
-            filterLogic.setAllowList(true);
+        // 本体の入口が使えない時はフィルタ無しで持ち、tick で何もしない（落とさない）。
+        FilterLogic created = CompostHostAccess.AVAILABLE
+                ? CompostHostAccess.newFilterLogic(
+                        upgrade, upgradeSaveHandler, upgradeItem.getFilterSlotCount())
+                : null;
+        if (created != null) {
+            CompostHostAccess.ensureFilterSlotCount(created, upgradeItem.getFilterSlotCount());
+            if (!created.isAllowList()) {
+                created.setAllowList(true);
+            }
         }
+        this.filterLogic = created;
     }
 
     @Override
@@ -62,6 +68,9 @@ public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrap
     @Override
     public void tick(Entity entity, Level level, BlockPos pos) {
         if (level == null || level.isClientSide || !isEnabled()) {
+            return;
+        }
+        if (!CompostHostAccess.AVAILABLE || filterLogic == null) {
             return;
         }
         if (++ticks < TICKS_PER_ACTION) {

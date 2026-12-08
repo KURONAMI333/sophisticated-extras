@@ -14,6 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BlockEntity.class)
 public class BlockEntityChangedMixin {
 
+    @Inject(method = "<clinit>", at = @At("TAIL"))
+    private static void ssextras$markApplied(CallbackInfo ci) {
+        MixinState.blockEntityChangedApplied = true;
+    }
+
     @Inject(method = "setChanged", at = @At("HEAD"))
     private void ssextras$queueAutoDisplayUpdate(CallbackInfo ci) {
         AutoDisplayFeature.onBlockEntityChanged((BlockEntity) (Object) this);

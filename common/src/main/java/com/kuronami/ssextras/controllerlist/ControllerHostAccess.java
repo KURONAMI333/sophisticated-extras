@@ -22,17 +22,34 @@ public final class ControllerHostAccess {
     private static final Method INSERT_STACK;
     private static final Method INSERT_SLOT;
 
+    /** 反射で引いた入口が揃っているか。揃っていない時は一覧を開かずに関連機能を止める。 */
+    public static final boolean AVAILABLE;
+
     static {
+        Class<?> controllerClass = null;
+        Method slotCount = null;
+        Method stackInSlot = null;
+        Method extractSlot = null;
+        Method insertStack = null;
+        Method insertSlot = null;
         try {
-            CONTROLLER_CLASS = Class.forName("net.p3pp3rf1y.sophisticatedcore.controller.ControllerBlockEntityBase");
-            SLOT_COUNT = findIntMethod(CONTROLLER_CLASS, "getSlots", "getSlotCount");
-            STACK_IN_SLOT = CONTROLLER_CLASS.getMethod("getStackInSlot", int.class);
-            EXTRACT_SLOT = CONTROLLER_CLASS.getMethod("extractItem", int.class, int.class, boolean.class);
-            INSERT_STACK = findMethodOrNull(CONTROLLER_CLASS, "insertItem", ItemStack.class, boolean.class);
-            INSERT_SLOT = CONTROLLER_CLASS.getMethod("insertItem", int.class, ItemStack.class, boolean.class);
+            controllerClass = Class.forName("net.p3pp3rf1y.sophisticatedcore.controller.ControllerBlockEntityBase");
+            slotCount = findIntMethod(controllerClass, "getSlots", "getSlotCount");
+            stackInSlot = controllerClass.getMethod("getStackInSlot", int.class);
+            extractSlot = controllerClass.getMethod("extractItem", int.class, int.class, boolean.class);
+            insertStack = findMethodOrNull(controllerClass, "insertItem", ItemStack.class, boolean.class);
+            insertSlot = controllerClass.getMethod("insertItem", int.class, ItemStack.class, boolean.class);
         } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
+            Constants.LOG.warn("Sophisticated Core controller access is unavailable; the controller list is disabled", e);
         }
+        CONTROLLER_CLASS = controllerClass;
+        SLOT_COUNT = slotCount;
+        STACK_IN_SLOT = stackInSlot;
+        EXTRACT_SLOT = extractSlot;
+        INSERT_STACK = insertStack;
+        INSERT_SLOT = insertSlot;
+        AVAILABLE = controllerClass != null && slotCount != null && stackInSlot != null
+                && extractSlot != null && insertSlot != null;
     }
 
     private ControllerHostAccess() {
@@ -66,11 +83,14 @@ public final class ControllerHostAccess {
 
     /** 対象がコントローラの BlockEntity か。 */
     public static boolean isController(Object candidate) {
-        return candidate != null && CONTROLLER_CLASS.isInstance(candidate);
+        return AVAILABLE && candidate != null && CONTROLLER_CLASS.isInstance(candidate);
     }
 
     /** つながった箱を全部合わせたスロット数。 */
     public static int slotCount(Object controller) {
+        if (!AVAILABLE) {
+            return 0;
+        }
         try {
             return (Integer) SLOT_COUNT.invoke(controller);
         } catch (IllegalAccessException | InvocationTargetException e) {
@@ -81,6 +101,9 @@ public final class ControllerHostAccess {
 
     /** 指定スロットの中身（読み取り専用に扱う）。 */
     public static ItemStack stackInSlot(Object controller, int slot) {
+        if (!AVAILABLE) {
+            return ItemStack.EMPTY;
+        }
         try {
             ItemStack stack = (ItemStack) STACK_IN_SLOT.invoke(controller, slot);
             return stack == null ? ItemStack.EMPTY : stack;
@@ -92,6 +115,9 @@ public final class ControllerHostAccess {
 
     /** 指定スロットから指定数だけ取り出す（実際に取れた分）。 */
     public static ItemStack extractFromSlot(Object controller, int slot, int amount) {
+        if (!AVAILABLE) {
+            return ItemStack.EMPTY;
+        }
         try {
             ItemStack stack = (ItemStack) EXTRACT_SLOT.invoke(controller, slot, amount, false);
             return stack == null ? ItemStack.EMPTY : stack;
@@ -106,6 +132,9 @@ public final class ControllerHostAccess {
      * 入らなかった分を返す。物単位の入口が無いローダーではスロット順に入れる。
      */
     public static ItemStack insertStack(Object controller, ItemStack stack) {
+        if (!AVAILABLE) {
+            return stack.copy();
+        }
         ItemStack remainder = stack.copy();
         try {
             if (INSERT_STACK != null) {

@@ -45,6 +45,10 @@ public abstract class FilterUpgradeTabMixin extends UpgradeSettingsTab<FilterUpg
         if (!(screen.getMenu().getStorageWrapper() instanceof StorageWrapper)) {
             return;
         }
+        // 面の選択をサーバーへ届ける側の Mixin が入っていない時は出さない。
+        if (!MixinState.filterPacketApplied || !MixinState.storageExternalHandlerApplied) {
+            return;
+        }
         // 方向トグル（x+3, y+24）の右に、箱の展開図の6マス。
         addHideableChild(new FaceNetWidget(new Position(x + 23, y + 24),
                 face -> FilterFaceAccess.getFaces(container.getUpgradeWrapper().getUpgradeStack()).contains(face),

@@ -8,6 +8,7 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.magnet.MagnetUpgradeWrapper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * 本体の {@code pickupItems} / {@code pickupXpOrbs} はどちらも先頭で
@@ -16,6 +17,11 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(MagnetUpgradeWrapper.class)
 public class MagnetRadiusMixin {
+
+    @Inject(method = "<clinit>", at = @At("TAIL"))
+    private static void ssextras$markApplied(CallbackInfo ci) {
+        MixinState.magnetRadiusApplied = true;
+    }
 
     @Redirect(method = {"pickupItems", "pickupXpOrbs"},
             at = @At(value = "INVOKE",

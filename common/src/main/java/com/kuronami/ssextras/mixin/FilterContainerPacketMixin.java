@@ -14,6 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(FilterUpgradeContainer.class)
 public class FilterContainerPacketMixin {
 
+    @Inject(method = "<clinit>", at = @At("TAIL"))
+    private static void ssextras$markApplied(CallbackInfo ci) {
+        MixinState.filterPacketApplied = true;
+    }
+
     @Inject(method = "handlePacket", at = @At("HEAD"))
     private void ssextras$applyFaces(CompoundTag tag, CallbackInfo ci) {
         if (tag.contains(FilterFaceAccess.DATA_KEY)) {

@@ -1,5 +1,6 @@
 package com.kuronami.ssextras.compost;
 
+import com.kuronami.ssextras.Constants;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.FilterLogic;
 
@@ -9,6 +10,13 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+/**
+ * コンポストが本体のフィルタとインベントリを反射で触る入口。
+ *
+ * <p>本体の版が上がって名前がずれても起動で落ちないよう、初期化の失敗は握って
+ * {@link #AVAILABLE} を落とし、各入口で何もしない。コンポストのアイテム自体は
+ * 登録したままで、使えない時は tick で何もしない。
+ */
 public final class CompostHostAccess {
 
     private static final Object FILTER_HOLDER;
@@ -26,70 +34,117 @@ public final class CompostHostAccess {
     private static final Method EXPAND_FILTER_ITEMS;
     private static final Method CONTENTS_STREAM;
 
+    /** 反射で引いた入口が揃っているか。揃っていない時はコンポストを止める。 */
+    public static final boolean AVAILABLE;
+
     static {
+        Object filterHolder = null;
+        Constructor<?> filterConstructor = null;
+        Method getFilterHandler = null;
+        Method hasOnlyEmptyFilters = null;
+        Method getStackInSlot = null;
+        Method insertInventoryStack = null;
+        Method extractInventoryStack = null;
+        Method getAttributes = null;
+        Method setAttributes = null;
+        Method saveFilterLogic = null;
+        Method filterItems = null;
+        Method setFilterItem = null;
+        Method expandFilterItems = null;
+        Method contentsStream = null;
         try {
-            FILTER_HOLDER = Class.forName("net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents")
+            filterHolder = Class.forName("net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents")
                     .getField("FILTER_ATTRIBUTES").get(null);
-            Constructor<?> constructor = null;
             for (Constructor<?> candidate : FilterLogic.class.getConstructors()) {
                 Class<?>[] params = candidate.getParameterTypes();
-                if (params.length == 4 && params[3].isInstance(FILTER_HOLDER)) {
-                    constructor = candidate;
+                if (params.length == 4 && params[3].isInstance(filterHolder)) {
+                    filterConstructor = candidate;
                     break;
                 }
             }
-            if (constructor == null) {
+            if (filterConstructor == null) {
                 throw new IllegalStateException("No four-argument FilterLogic constructor on this loader");
             }
-            constructor.setAccessible(true);
-            FILTER_CONSTRUCTOR = constructor;
-            GET_FILTER_HANDLER = FilterLogic.class.getMethod("getFilterHandler");
-            HAS_ONLY_EMPTY_FILTERS = Class.forName(
+            filterConstructor.setAccessible(true);
+            getFilterHandler = FilterLogic.class.getMethod("getFilterHandler");
+            hasOnlyEmptyFilters = Class.forName(
                     "net.p3pp3rf1y.sophisticatedcore.util.FilterItemStackHandler")
                     .getMethod("hasOnlyEmptyFilters");
-            GET_STACK_IN_SLOT = net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler.class
+            getStackInSlot = net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler.class
                     .getMethod("getStackInSlot", int.class);
-            INSERT_INVENTORY_STACK = net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler.class
+            insertInventoryStack = net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler.class
                     .getMethod("insertItem", ItemStack.class, boolean.class);
-            EXTRACT_INVENTORY_STACK = net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler.class
+            extractInventoryStack = net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler.class
                     .getMethod("extractItem", int.class, int.class, boolean.class);
-            GET_ATTRIBUTES = FilterLogic.class.getDeclaredMethod("getAttributes");
-            GET_ATTRIBUTES.setAccessible(true);
-            SET_ATTRIBUTES = FilterLogic.class.getDeclaredMethod("setAttributes", Function.class);
-            SET_ATTRIBUTES.setAccessible(true);
-            SAVE_FILTER_LOGIC = FilterLogic.class.getDeclaredMethod("save");
-            SAVE_FILTER_LOGIC.setAccessible(true);
-            Class<?> attributesClass = GET_ATTRIBUTES.getReturnType();
-            FILTER_ITEMS = attributesClass.getMethod("filterItems");
-            SET_FILTER_ITEM = attributesClass.getMethod("setFilterItem", int.class, ItemStack.class);
-            Method expand = null;
+            getAttributes = FilterLogic.class.getDeclaredMethod("getAttributes");
+            getAttributes.setAccessible(true);
+            setAttributes = FilterLogic.class.getDeclaredMethod("setAttributes", Function.class);
+            setAttributes.setAccessible(true);
+            saveFilterLogic = FilterLogic.class.getDeclaredMethod("save");
+            saveFilterLogic.setAccessible(true);
+            Class<?> attributesClass = getAttributes.getReturnType();
+            filterItems = attributesClass.getMethod("filterItems");
+            setFilterItem = attributesClass.getMethod("setFilterItem", int.class, ItemStack.class);
             try {
-                expand = attributesClass.getMethod("expandFilterItems", int.class);
+                expandFilterItems = attributesClass.getMethod("expandFilterItems", int.class);
             } catch (NoSuchMethodException ignored) {
                 // NeoForge attributes have no expandFilterItems; setFilterItem pads instead.
             }
-            EXPAND_FILTER_ITEMS = expand;
-            Method contentsStream = null;
             try {
                 contentsStream = Class.forName("net.minecraft.world.item.component.ItemContainerContents")
                         .getMethod("stream");
             } catch (ReflectiveOperationException ignored) {
                 // Fabric attributes carry a plain List instead of ItemContainerContents.
             }
-            CONTENTS_STREAM = contentsStream;
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Constants.LOG.warn("Sophisticated Core compost access is unavailable; the compost upgrade is disabled", e);
+            filterHolder = null;
+            filterConstructor = null;
+            getFilterHandler = null;
+            hasOnlyEmptyFilters = null;
+            getStackInSlot = null;
+            insertInventoryStack = null;
+            extractInventoryStack = null;
+            getAttributes = null;
+            setAttributes = null;
+            saveFilterLogic = null;
+            filterItems = null;
+            setFilterItem = null;
+            expandFilterItems = null;
+            contentsStream = null;
         }
+        FILTER_HOLDER = filterHolder;
+        FILTER_CONSTRUCTOR = filterConstructor;
+        GET_FILTER_HANDLER = getFilterHandler;
+        HAS_ONLY_EMPTY_FILTERS = hasOnlyEmptyFilters;
+        GET_STACK_IN_SLOT = getStackInSlot;
+        INSERT_INVENTORY_STACK = insertInventoryStack;
+        EXTRACT_INVENTORY_STACK = extractInventoryStack;
+        GET_ATTRIBUTES = getAttributes;
+        SET_ATTRIBUTES = setAttributes;
+        SAVE_FILTER_LOGIC = saveFilterLogic;
+        FILTER_ITEMS = filterItems;
+        SET_FILTER_ITEM = setFilterItem;
+        EXPAND_FILTER_ITEMS = expandFilterItems;
+        CONTENTS_STREAM = contentsStream;
+        AVAILABLE = filterConstructor != null && getFilterHandler != null && hasOnlyEmptyFilters != null
+                && getStackInSlot != null && insertInventoryStack != null && extractInventoryStack != null
+                && getAttributes != null && setAttributes != null && saveFilterLogic != null
+                && filterItems != null && setFilterItem != null;
     }
 
     private CompostHostAccess() {
     }
 
     public static FilterLogic newFilterLogic(ItemStack upgrade, Consumer<ItemStack> saveHandler, int slots) {
+        if (!AVAILABLE) {
+            return null;
+        }
         try {
             return (FilterLogic) FILTER_CONSTRUCTOR.newInstance(upgrade, saveHandler, slots, FILTER_HOLDER);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not create the upgrade filter", e);
+            Constants.LOG.warn("Could not create the upgrade filter", e);
+            return null;
         }
     }
 
@@ -100,6 +155,9 @@ public final class CompostHostAccess {
      * so pad the saved list to {@code slots} before anything reads the handler.
      */
     public static void ensureFilterSlotCount(FilterLogic filterLogic, int slots) {
+        if (!AVAILABLE || filterLogic == null) {
+            return;
+        }
         try {
             Object attributes = GET_ATTRIBUTES.invoke(filterLogic);
             int count = filterItemCount(FILTER_ITEMS.invoke(attributes));
@@ -118,7 +176,7 @@ public final class CompostHostAccess {
             SET_ATTRIBUTES.invoke(filterLogic, (Function<Object, Object>) ignored -> result);
             SAVE_FILTER_LOGIC.invoke(filterLogic);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not pad the upgrade filter slots", e);
+            Constants.LOG.warn("Could not pad the upgrade filter slots", e);
         }
     }
 
@@ -134,37 +192,56 @@ public final class CompostHostAccess {
 
     public static ItemStack stackInSlot(net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler inventory,
                                         int slot) {
+        if (!AVAILABLE) {
+            return ItemStack.EMPTY;
+        }
         try {
-            return (ItemStack) GET_STACK_IN_SLOT.invoke(inventory, slot);
+            ItemStack stack = (ItemStack) GET_STACK_IN_SLOT.invoke(inventory, slot);
+            return stack == null ? ItemStack.EMPTY : stack;
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not read inventory slot " + slot, e);
+            Constants.LOG.warn("Could not read inventory slot {}", slot, e);
+            return ItemStack.EMPTY;
         }
     }
 
     public static ItemStack insert(net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler inventory,
                                    ItemStack stack) {
+        if (!AVAILABLE) {
+            return stack;
+        }
         try {
-            return (ItemStack) INSERT_INVENTORY_STACK.invoke(inventory, stack, false);
+            ItemStack remainder = (ItemStack) INSERT_INVENTORY_STACK.invoke(inventory, stack, false);
+            return remainder == null ? ItemStack.EMPTY : remainder;
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not insert into the inventory", e);
+            Constants.LOG.warn("Could not insert into the inventory", e);
+            return stack;
         }
     }
 
     public static ItemStack extract(net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler inventory,
                                     int slot) {
+        if (!AVAILABLE) {
+            return ItemStack.EMPTY;
+        }
         try {
-            return (ItemStack) EXTRACT_INVENTORY_STACK.invoke(inventory, slot, 1, false);
+            ItemStack taken = (ItemStack) EXTRACT_INVENTORY_STACK.invoke(inventory, slot, 1, false);
+            return taken == null ? ItemStack.EMPTY : taken;
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not extract from inventory slot " + slot, e);
+            Constants.LOG.warn("Could not extract from inventory slot {}", slot, e);
+            return ItemStack.EMPTY;
         }
     }
 
     public static boolean isFilterEmpty(FilterLogic filterLogic) {
+        if (!AVAILABLE || filterLogic == null) {
+            return true;
+        }
         try {
             Object handler = GET_FILTER_HANDLER.invoke(filterLogic);
             return (boolean) HAS_ONLY_EMPTY_FILTERS.invoke(handler);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Could not read the upgrade filter", e);
+            Constants.LOG.warn("Could not read the upgrade filter", e);
+            return true;
         }
     }
 }

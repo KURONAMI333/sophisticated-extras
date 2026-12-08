@@ -43,6 +43,10 @@ public abstract class MagnetUpgradeTabMixin extends UpgradeSettingsTab<MagnetUpg
         if (!Services.PLATFORM.isMagnetRangeEnabled()) {
             return;
         }
+        // 範囲を効かせる側の Mixin が入っていない時は、押しても効かない UI を出さない。
+        if (!MixinState.magnetRadiusApplied) {
+            return;
+        }
         Button minus = new Button(new Position(x + 39, y + 24), ButtonDefinitions.REMOVE_TAG,
                 button -> ssextras$changeRange(container, -1));
         minus.setTooltip(List.of(Component.translatable("gui.ssextras.magnet.range")));

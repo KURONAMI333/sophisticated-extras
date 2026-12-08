@@ -80,7 +80,10 @@ public final class FilterFaceAccess {
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         HostUpgradeAccess.save(wrapper);
         // 面ごとのハンドラは能力のキャッシュに残るので、IO ハンドラを作り直して無効化させる。
-        HostUpgradeAccess.storageWrapperOf(wrapper).refreshInventoryForInputOutput();
+        IStorageWrapper storage = HostUpgradeAccess.storageWrapperOf(wrapper);
+        if (storage != null) {
+            storage.refreshInventoryForInputOutput();
+        }
     }
 
     /**

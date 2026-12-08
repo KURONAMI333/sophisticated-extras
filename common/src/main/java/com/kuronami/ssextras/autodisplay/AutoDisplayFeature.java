@@ -1,6 +1,7 @@
 package com.kuronami.ssextras.autodisplay;
 
 import com.kuronami.ssextras.Constants;
+import com.kuronami.ssextras.mixin.MixinState;
 import com.kuronami.ssextras.platform.Services;
 import com.kuronami.ssextras.platform.services.IStorageDisplayAccess;
 import net.minecraft.core.BlockPos;
@@ -68,6 +69,11 @@ public final class AutoDisplayFeature {
 
     /** サーバー tick の終わりに1回呼ぶ。 */
     public static void endServerTick() {
+        // 変更を拾う Mixin が入っていない時はキューが積まれることもない。
+        if (!MixinState.blockEntityChangedApplied) {
+            PENDING.clear();
+            return;
+        }
         if (!Services.PLATFORM.isAutoDisplayEnabled()) {
             PENDING.clear();
             return;
