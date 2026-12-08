@@ -13,7 +13,7 @@ shapeless [他MODの箱 + minecraft:lever] -> sophisticatedstorage:chest/barrel�
 
 使い方: python3 tools/gen_compat_recipes.py
 出力先: common/src/main/resources/data/ssextras/recipe/（1.21.1）
-      fabric-1.20.1/src/main/resources/data/ssextras/recipe/（1.20.1 Fabric）
+      fabric-1.20.1/src/main/resources/data/ssextras/recipes/（1.20.1 Fabric。1.20.1 は recipes/ を読む）
       forge-1.20.1/src/main/resources/data/ssextras/recipes/（1.20.1 Forge）
 
 1.20.1 版は本体がデータコンポーネントを持たないため、結果の木は NBT
@@ -287,7 +287,7 @@ def main() -> None:
 
     out_dir_1201 = (
         Path(__file__).resolve().parent.parent
-        / "fabric-1.20.1/src/main/resources/data/ssextras/recipe"
+        / "fabric-1.20.1/src/main/resources/data/ssextras/recipes"
     )
     out_dir_1201.mkdir(parents=True, exist_ok=True)
     for modid, item_path, kind, wood, source in TARGETS_1201:

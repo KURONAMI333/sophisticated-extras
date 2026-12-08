@@ -70,7 +70,7 @@ processResources {
             'license'        : mod_license,
             'description'    : project.description,
     ]
-    filesMatching(['pack.mcmeta', 'fabric.mod.json']) {
+    filesMatching(['pack.mcmeta', 'fabric.mod.json', '*.mixins.json']) {
         expand expandProps
     }
     inputs.properties(expandProps)
