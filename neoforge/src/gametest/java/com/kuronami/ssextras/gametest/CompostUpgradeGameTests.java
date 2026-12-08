@@ -5,7 +5,10 @@ import com.kuronami.ssextras.compost.CompostUpgradeItem;
 import com.kuronami.ssextras.compost.CompostUpgradeWrapper;
 import com.kuronami.ssextras.compost.NeoForgeCompostItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.tags.TagKey;
 import net.minecraft.resources.ResourceLocation;
@@ -207,6 +210,42 @@ public class CompostUpgradeGameTests {
                 ResourceLocation.fromNamespaceAndPath("sophisticatedstorage", "upgrade"));
         if (!new ItemStack(NeoForgeCompostItems.COMPOST_UPGRADE.get()).is(tag)) {
             helper.fail("the compost upgrade must stay in the sophisticatedstorage:upgrade tag", POS);
+        }
+        helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void legacyStageKeyIsInherited(GameTestHelper helper) {
+        helper.setBlock(POS, ModBlocks.CHEST.get());
+        BlockEntity blockEntity = helper.getBlockEntity(POS);
+        if (!(blockEntity instanceof StorageBlockEntity storage)) {
+            helper.fail("no storage block entity", POS);
+            return;
+        }
+        ItemStack legacyStack = new ItemStack(NeoForgeCompostItems.COMPOST_UPGRADE.get());
+        CompoundTag legacyTag = new CompoundTag();
+        legacyTag.putInt("compost_stage", 3);
+        legacyStack.set(DataComponents.CUSTOM_DATA, CustomData.of(legacyTag));
+        ItemStack remainder = storage.getStorageWrapper().getUpgradeHandler()
+                .insertItem(0, legacyStack, false);
+        if (!remainder.isEmpty()) {
+            helper.fail("could not insert the compost upgrade with a legacy stage", POS);
+            return;
+        }
+        CompostUpgradeWrapper compostWrapper = wrapper(storage);
+        if (compostWrapper == null || compostWrapper.getStage() != 3) {
+            helper.fail("the stage should be inherited from the legacy key, got "
+                    + (compostWrapper == null ? "no wrapper" : compostWrapper.getStage()), POS);
+            return;
+        }
+        CustomData migrated = compostWrapper.getUpgradeStack()
+                .getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        if (!migrated.contains("ssextrasCompostStage")
+                || migrated.getUnsafe().getInt("ssextrasCompostStage") != 3
+                || migrated.contains("compost_stage")) {
+            helper.fail("the legacy stage should be migrated to ssextrasCompostStage", POS);
+            return;
         }
         helper.succeed();
     }

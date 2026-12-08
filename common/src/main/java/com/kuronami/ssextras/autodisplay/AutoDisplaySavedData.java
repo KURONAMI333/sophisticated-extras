@@ -60,6 +60,11 @@ public class AutoDisplaySavedData extends SavedData {
         }
     }
 
+    /** 記録のある位置の一覧（写し）。壊した箱の記録を掃除する時に使う。 */
+    public java.util.Set<BlockPos> positions() {
+        return java.util.Set.copyOf(entries.keySet());
+    }
+
     public static AutoDisplaySavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         AutoDisplaySavedData data = new AutoDisplaySavedData();
         ListTag list = tag.getList(ENTRIES_TAG, Tag.TAG_COMPOUND);

@@ -86,7 +86,15 @@ public final class FabricConfig {
             return true;
         }
         JsonElement value = json.get(key);
-        return value == null || value.getAsBoolean();
+        if (value == null) {
+            return true;
+        }
+        try {
+            return value.getAsBoolean();
+        } catch (RuntimeException e) {
+            Constants.LOG.warn("Config value {} is not a boolean; using the default true.", key);
+            return true;
+        }
     }
 
     private static JsonObject read() {

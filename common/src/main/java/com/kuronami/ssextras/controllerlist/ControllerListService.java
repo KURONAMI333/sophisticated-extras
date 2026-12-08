@@ -115,9 +115,12 @@ public final class ControllerListService {
         int moved = taken.getCount();
         ItemStack remainder = insertIntoPlayerInventory(player.getInventory(), taken);
         if (!remainder.isEmpty()) {
-            // 入るはずだった分が残ったらコントローラへ戻す（数を作らない）。
-            insertToController(controller, remainder);
-            moved -= remainder.getCount();
+            // 入るはずだった分が残ったらコントローラへ戻し、戻しきれなかった分は捨てずに足元へ落とす。
+            ItemStack back = insertToController(controller, remainder);
+            moved -= (remainder.getCount() - (back == null ? 0 : back.getCount()));
+            if (back != null && !back.isEmpty()) {
+                player.drop(back, false);
+            }
         }
         return Math.max(0, moved);
     }

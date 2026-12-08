@@ -108,6 +108,13 @@ public final class AutoDisplayFeature {
         }
         BlockPos pos = blockEntity.getBlockPos();
         AutoDisplaySavedData data = AutoDisplaySavedData.get(level);
+        cleanMissingRecords(level, data);
+
+        // 中身の識別が取れない時は、記録も表示も変えずにそのまま止める。
+        // 以前はここで記録だけ消え、次回から手選択扱いになって自動が止まっていた。
+        if (STORAGE.contentsId(blockEntity).isEmpty()) {
+            return;
+        }
 
         Map<Item, Long> totals = countItems(blockEntity);
         List<Integer> current = new ArrayList<>(STORAGE.displaySlots(blockEntity));
@@ -150,10 +157,21 @@ public final class AutoDisplayFeature {
 
         Optional<UUID> contentsId = STORAGE.contentsId(blockEntity);
         if (contentsId.isEmpty()) {
-            data.remove(pos);
             return;
         }
         data.put(pos, contentsId.get(), List.of(chosen));
+    }
+
+    /**
+     * 壊して無くなった箱の記録を掃除する。チャンクが読み込まれていない位置は
+     * 「無くなった」と決めつけず残す。
+     */
+    private static void cleanMissingRecords(ServerLevel level, AutoDisplaySavedData data) {
+        for (BlockPos recorded : data.positions()) {
+            if (level.hasChunkAt(recorded) && level.getBlockEntity(recorded) == null) {
+                data.remove(recorded);
+            }
+        }
     }
 
     private static Map<Item, Long> countItems(BlockEntity blockEntity) {

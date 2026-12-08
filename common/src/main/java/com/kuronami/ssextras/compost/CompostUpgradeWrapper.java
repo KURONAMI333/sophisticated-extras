@@ -25,7 +25,9 @@ public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrap
     public static final int MAX_STAGE = 7;
 
     private static final int TICKS_PER_ACTION = 8;
-    private static final String STAGE_TAG = "compost_stage";
+    private static final String STAGE_TAG = "ssextrasCompostStage";
+    /** 名前空間を付ける前のキー。残っていれば読んで新しいキーへ移す。 */
+    private static final String LEGACY_STAGE_TAG = "compost_stage";
 
     private final FilterLogic filterLogic;
     private int ticks;
@@ -53,14 +55,23 @@ public class CompostUpgradeWrapper extends UpgradeWrapperBase<CompostUpgradeWrap
     }
 
     public int getStage() {
-        CompoundTag data = upgrade.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return data.getInt(STAGE_TAG);
+        CustomData data = upgrade.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        if (data.contains(STAGE_TAG)) {
+            return data.getUnsafe().getInt(STAGE_TAG);
+        }
+        if (data.contains(LEGACY_STAGE_TAG)) {
+            int legacy = data.getUnsafe().getInt(LEGACY_STAGE_TAG);
+            setStage(legacy);
+            return legacy;
+        }
+        return 0;
     }
 
     private void setStage(int stage) {
         CustomData data = upgrade.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag tag = data.copyTag();
         tag.putInt(STAGE_TAG, stage);
+        tag.remove(LEGACY_STAGE_TAG);
         upgrade.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         save();
     }

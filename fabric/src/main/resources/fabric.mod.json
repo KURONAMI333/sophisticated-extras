@@ -12,7 +12,6 @@
         "sources": "https://github.com/KURONAMI333/ss-extras"
     },
     "license": "${license}",
-    "icon": "${mod_id}.png",
     "environment": "*",
     "entrypoints": {
         "main": [

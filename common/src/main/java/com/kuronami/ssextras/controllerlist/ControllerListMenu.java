@@ -182,13 +182,15 @@ public class ControllerListMenu extends AbstractContainerMenu {
                 }
             }
         }
-        lastSent = current;
         if (!full && upserts.isEmpty() && removals.isEmpty() && !carriedChanged) {
+            lastSent = current;
             return;
         }
-        carriedChanged = false;
         Services.CONTROLLER_LIST_NETWORKING.sendSync(serverPlayer,
                 new ControllerListSyncPayload(controllerPos, full, upserts, removals, getCarried().copy()));
+        // 送れた後にだけ「送信済み」にする。送信で例外が出たら次回も同じ差分を送り直す。
+        lastSent = current;
+        carriedChanged = false;
     }
 
     @Override
@@ -234,6 +236,9 @@ public class ControllerListMenu extends AbstractContainerMenu {
             }
             case EXTRACT_TO_INVENTORY -> ControllerListService.moveToPlayerInventory(controller, serverPlayer,
                     payload.template(), ControllerListService.oneStackOf(payload.template()));
+            // 知らない要求は丸めずに無視する。
+            case UNKNOWN -> {
+            }
         }
         ItemStack carriedAfter = getCarried();
         if (carriedBefore.isEmpty() != carriedAfter.isEmpty()

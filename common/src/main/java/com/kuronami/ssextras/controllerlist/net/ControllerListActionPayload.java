@@ -20,7 +20,9 @@ public record ControllerListActionPayload(BlockPos pos, Action action, ItemStack
         EXTRACT_FULL,
         EXTRACT_HALF,
         EXTRACT_TO_INVENTORY,
-        INSERT_CARRIED
+        INSERT_CARRIED,
+        /** 知らない ordinal をここへ落とす。サーバー側では何もしない。 */
+        UNKNOWN
     }
 
     public static final CustomPacketPayload.Type<ControllerListActionPayload> TYPE =
@@ -39,7 +41,7 @@ public record ControllerListActionPayload(BlockPos pos, Action action, ItemStack
         BlockPos pos = buf.readBlockPos();
         Action[] actions = Action.values();
         int ordinal = buf.readVarInt();
-        Action action = ordinal >= 0 && ordinal < actions.length ? actions[ordinal] : Action.EXTRACT_FULL;
+        Action action = ordinal >= 0 && ordinal < actions.length ? actions[ordinal] : Action.UNKNOWN;
         return new ControllerListActionPayload(pos, action, ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
     }
 

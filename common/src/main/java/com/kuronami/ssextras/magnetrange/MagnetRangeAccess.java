@@ -27,8 +27,10 @@ public final class MagnetRangeAccess {
     }
 
     public static OptionalInt savedRange(ItemStack stack) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return tag.contains(DATA_KEY) ? OptionalInt.of(tag.getInt(DATA_KEY)) : OptionalInt.empty();
+        // tick ごとに呼ばれるため、タグの写しを作らず読み取り専用で読む。
+        CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        return data.contains(DATA_KEY)
+                ? OptionalInt.of(data.getUnsafe().getInt(DATA_KEY)) : OptionalInt.empty();
     }
 
     public static int clampRange(ItemStack stack, int value) {
