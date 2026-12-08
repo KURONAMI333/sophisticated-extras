@@ -25,6 +25,10 @@ public final class Config {
             .comment("Automatically merge a newly placed Sophisticated Storage chest with an adjacent single chest. Sneaking while placing against another chest still merges.")
             .define("chestAutoMerge", true);
 
+    public static final ModConfigSpec.BooleanValue CONTROLLER_LIST_ENABLED = BUILDER
+            .comment("Open the combined storage list by right-clicking a controller with an empty hand.")
+            .define("controllerListEnabled", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {

@@ -10,5 +10,11 @@
   "gui.ssextras.filter.face.north": "North",
   "gui.ssextras.filter.face.south": "South",
   "gui.ssextras.filter.face.west": "West",
-  "gui.ssextras.filter.face.east": "East"
+  "gui.ssextras.filter.face.east": "East",
+  "gui.ssextras.controller_list.title": "Controller",
+  "gui.ssextras.controller_list.sort.count": "Count",
+  "gui.ssextras.controller_list.sort.name": "Name",
+  "gui.ssextras.controller_list.sort.mod": "MOD",
+  "gui.ssextras.controller_list.sort.ascending": "Ascending",
+  "gui.ssextras.controller_list.sort.descending": "Descending"
 }

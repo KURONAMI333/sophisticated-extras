@@ -53,6 +53,13 @@ public interface IPlatformHelper {
     boolean isChestAutoMerge();
 
     /**
+     * コントローラを素手で右クリックして一覧画面を開く機能が有効か。config の既定は有効。
+     *
+     * @return 有効なら true。
+     */
+    boolean isControllerListEnabled();
+
+    /**
      * Gets the name of the environment type as a string.
      *
      * @return The name of the environment type.

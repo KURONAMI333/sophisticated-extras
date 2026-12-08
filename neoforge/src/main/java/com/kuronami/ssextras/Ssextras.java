@@ -3,6 +3,7 @@ package com.kuronami.ssextras;
 
 import com.kuronami.ssextras.autodisplay.AutoDisplayFeature;
 import com.kuronami.ssextras.compost.NeoForgeCompostItems;
+import com.kuronami.ssextras.controllerlist.NeoForgeControllerListMenus;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -21,6 +22,7 @@ public class Ssextras {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> AutoDisplayFeature.endServerTick());
 
         NeoForgeCompostItems.register(eventBus);
+        NeoForgeControllerListMenus.register(eventBus);
 
         CommonClass.init();
     }

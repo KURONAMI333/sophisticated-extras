@@ -49,4 +49,10 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
         return !Config.SPEC.isLoaded() || Config.CHEST_AUTO_MERGE.get();
     }
+
+    @Override
+    public boolean isControllerListEnabled() {
+
+        return !Config.SPEC.isLoaded() || Config.CONTROLLER_LIST_ENABLED.get();
+    }
 }

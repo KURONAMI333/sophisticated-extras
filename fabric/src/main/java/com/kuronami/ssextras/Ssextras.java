@@ -3,12 +3,23 @@ package com.kuronami.ssextras;
 import com.kuronami.ssextras.autodisplay.AutoDisplayFeature;
 import com.kuronami.ssextras.compost.CompostUpgradeItem;
 import com.kuronami.ssextras.compost.CompostUpgradeRegistration;
+import com.kuronami.ssextras.controllerlist.ControllerListMenu;
+import com.kuronami.ssextras.controllerlist.ControllerListOpener;
+import com.kuronami.ssextras.controllerlist.FabricControllerListMenus;
+import com.kuronami.ssextras.controllerlist.net.ControllerListActionPayload;
+import com.kuronami.ssextras.controllerlist.net.ControllerListSyncPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.Registry;
+import net.minecraft.world.InteractionResult;
 
 public class Ssextras implements ModInitializer {
     
@@ -22,6 +33,35 @@ public class Ssextras implements ModInitializer {
                 ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "compost_upgrade"),
                 (Item) new CompostUpgradeItem());
         CompostUpgradeRegistration.registerContainer();
+
+        FabricControllerListMenus.register();
+        PayloadTypeRegistry.playS2C().register(ControllerListSyncPayload.TYPE, ControllerListSyncPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(ControllerListActionPayload.TYPE, ControllerListActionPayload.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ControllerListActionPayload.TYPE, (payload, context) -> {
+            ServerPlayer serverPlayer = context.player();
+            context.server().execute(() -> {
+                ControllerListMenu menu = ControllerListMenu.menuOf(serverPlayer);
+                if (menu != null) {
+                    menu.handleAction(serverPlayer, payload);
+                }
+            });
+        });
+        UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
+            if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || player.isShiftKeyDown()) {
+                return InteractionResult.PASS;
+            }
+            if (level.isClientSide()) {
+                return InteractionResult.PASS;
+            }
+            if (!(player instanceof ServerPlayer serverPlayer)) {
+                return InteractionResult.PASS;
+            }
+            if (!ControllerListOpener.canOpen(serverPlayer, hitResult.getBlockPos())) {
+                return InteractionResult.PASS;
+            }
+            ControllerListOpener.open(serverPlayer, hitResult.getBlockPos());
+            return InteractionResult.CONSUME;
+        });
 
         CommonClass.init();
     }

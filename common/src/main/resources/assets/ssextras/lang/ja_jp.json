@@ -10,5 +10,11 @@
   "gui.ssextras.filter.face.north": "北",
   "gui.ssextras.filter.face.south": "南",
   "gui.ssextras.filter.face.west": "西",
-  "gui.ssextras.filter.face.east": "東"
+  "gui.ssextras.filter.face.east": "東",
+  "gui.ssextras.controller_list.title": "コントローラ",
+  "gui.ssextras.controller_list.sort.count": "数",
+  "gui.ssextras.controller_list.sort.name": "名前",
+  "gui.ssextras.controller_list.sort.mod": "MOD",
+  "gui.ssextras.controller_list.sort.ascending": "昇順",
+  "gui.ssextras.controller_list.sort.descending": "降順"
 }

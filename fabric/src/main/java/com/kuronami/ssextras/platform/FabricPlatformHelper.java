@@ -45,4 +45,10 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
         return FabricConfig.chestAutoMerge();
     }
+
+    @Override
+    public boolean isControllerListEnabled() {
+
+        return FabricConfig.controllerListEnabled();
+    }
 }

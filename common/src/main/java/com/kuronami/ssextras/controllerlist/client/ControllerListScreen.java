@@ -1,0 +1,384 @@
+package com.kuronami.ssextras.controllerlist.client;
+
+import com.kuronami.ssextras.controllerlist.ControllerListEntry;
+import com.kuronami.ssextras.controllerlist.ControllerListMenu;
+import com.kuronami.ssextras.controllerlist.net.ControllerListActionPayload;
+import com.kuronami.ssextras.platform.Services;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * コントローラの合算一覧画面。
+ *
+ * <p>背景は本体の {@code storage_background_9_wider.png} を本体と同じ3分割で縦に伸ばし、
+ * 升は本体の {@code slots_background.png}、スクロールバーはバニラの creative の scroller。
+ * プレイヤーの持ち物はバニラのスロット（メニュー側が置く）。
+ */
+public class ControllerListScreen extends net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<ControllerListMenu> {
+
+    private static final ResourceLocation BACKGROUND =
+            ResourceLocation.fromNamespaceAndPath("sophisticatedcore", "textures/gui/storage_background_9_wider.png");
+    private static final ResourceLocation SLOTS_BACKGROUND =
+            ResourceLocation.fromNamespaceAndPath("sophisticatedcore", "textures/gui/slots_background.png");
+    private static final ResourceLocation SEARCH_TAB =
+            ResourceLocation.withDefaultNamespace("textures/gui/container/creative_inventory/tab_item_search.png");
+    private static final ResourceLocation SCROLLER_SPRITE =
+            ResourceLocation.withDefaultNamespace("container/creative_inventory/scroller");
+
+    private static final int GRID_X = 8;
+    private static final int GRID_Y = 18;
+    private static final int CELL = 18;
+    private static final int SCROLL_BAR_X = 169;
+    private static final int SCROLL_BAR_Y = 18;
+    private static final int SCROLLER_HEIGHT = 15;
+
+    private EditBox searchBox;
+    private ControllerListSortButton sortTypeButton;
+    private ControllerListSortButton sortDirectionButton;
+    private int scrollOffset;
+    private boolean draggingScroll;
+
+    public ControllerListScreen(ControllerListMenu menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title);
+        this.imageWidth = ControllerListMenu.IMAGE_WIDTH;
+        this.imageHeight = menu.imageHeight();
+        this.titleLabelX = 8;
+        this.titleLabelY = 6;
+        this.inventoryLabelX = ControllerListMenu.PLAYER_SLOT_X;
+        this.inventoryLabelY = this.imageHeight - 94;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        searchBox = new EditBox(font, leftPos + 62, topPos + 4, 86, 12, Component.empty());
+        searchBox.setMaxLength(100);
+        searchBox.setResponder(text -> scrollOffset = 0);
+        addRenderableWidget(searchBox);
+        searchBox.setFocused(true);
+
+        sortTypeButton = new ControllerListSortButton(leftPos + 151, topPos + 5, () -> {
+            ControllerListPrefs.cycleSortType();
+            scrollOffset = 0;
+            refreshSortButtons();
+        });
+        sortDirectionButton = new ControllerListSortButton(leftPos + 163, topPos + 5, () -> {
+            ControllerListPrefs.toggleDirection();
+            scrollOffset = 0;
+            refreshSortButtons();
+        });
+        addRenderableWidget(sortTypeButton);
+        addRenderableWidget(sortDirectionButton);
+        refreshSortButtons();
+    }
+
+    private void refreshSortButtons() {
+        int glyphColumn;
+        int glyphRow;
+        Component typeTooltip;
+        switch (ControllerListPrefs.sortType()) {
+            case NAME -> {
+                glyphColumn = 2;
+                glyphRow = 0;
+                typeTooltip = Component.translatable("gui.ssextras.controller_list.sort.name");
+            }
+            case MOD -> {
+                glyphColumn = 0;
+                glyphRow = 1;
+                typeTooltip = Component.translatable("gui.ssextras.controller_list.sort.mod");
+            }
+            default -> {
+                glyphColumn = 3;
+                glyphRow = 0;
+                typeTooltip = Component.translatable("gui.ssextras.controller_list.sort.count");
+            }
+        }
+        sortTypeButton.setGlyph(glyphColumn, glyphRow);
+        sortTypeButton.setTooltip(Tooltip.create(typeTooltip));
+
+        boolean ascending = ControllerListPrefs.ascending();
+        sortDirectionButton.setGlyph(ascending ? 3 : 1, 1);
+        sortDirectionButton.setTooltip(Tooltip.create(Component.translatable(ascending
+                ? "gui.ssextras.controller_list.sort.ascending"
+                : "gui.ssextras.controller_list.sort.descending")));
+    }
+
+    private List<ControllerListEntry> displayEntries() {
+        String query = searchBox == null ? "" : searchBox.getValue().trim().toLowerCase(Locale.ROOT);
+        List<ControllerListEntry> result = new ArrayList<>();
+        for (ControllerListEntry entry : menu.clientEntries()) {
+            if (matches(entry, query)) {
+                result.add(entry);
+            }
+        }
+        Comparator<ControllerListEntry> base = switch (ControllerListPrefs.sortType()) {
+            case NAME -> Comparator.comparing((ControllerListEntry e) -> e.template().getHoverName().getString().toLowerCase(Locale.ROOT));
+            case MOD -> Comparator.comparing((ControllerListEntry e) -> modIdOf(e))
+                    .thenComparing(e -> e.template().getHoverName().getString().toLowerCase(Locale.ROOT));
+            case COUNT -> Comparator.comparingLong((ControllerListEntry e) -> e.count())
+                    .thenComparing(e -> e.template().getHoverName().getString().toLowerCase(Locale.ROOT));
+        };
+        result.sort(ControllerListPrefs.ascending() ? base : base.reversed());
+        return result;
+    }
+
+    private boolean matches(ControllerListEntry entry, String query) {
+        if (query.isEmpty()) {
+            return true;
+        }
+        if (query.startsWith("@")) {
+            String modQuery = query.substring(1);
+            if (modQuery.isEmpty()) {
+                return true;
+            }
+            String modId = modIdOf(entry);
+            if (modId.contains(modQuery)) {
+                return true;
+            }
+            String modName = Services.MOD_NAMES.displayName(modId);
+            return modName != null && modName.toLowerCase(Locale.ROOT).contains(modQuery);
+        }
+        return entry.template().getHoverName().getString().toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    private static String modIdOf(ControllerListEntry entry) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(entry.template().getItem());
+        return id == null ? "" : id.getNamespace();
+    }
+
+    private int maxScroll(List<ControllerListEntry> entries) {
+        return Math.max(0, entries.size() - menu.rows() * ControllerListMenu.COLUMNS);
+    }
+
+    private int clampScroll(List<ControllerListEntry> entries) {
+        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll(entries)));
+        return scrollOffset;
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        renderStorageBackground(graphics, leftPos, topPos, ControllerListMenu.IMAGE_WIDTH, imageHeight - 114);
+        // 升は本体の slots_background から (7,17) に敷く。
+        int visibleCells = menu.rows() * ControllerListMenu.COLUMNS;
+        for (int i = 0; i < visibleCells; i++) {
+            int col = i % ControllerListMenu.COLUMNS;
+            int row = i / ControllerListMenu.COLUMNS;
+            graphics.blit(SLOTS_BACKGROUND, leftPos + 7 + col * CELL, topPos + 17 + row * CELL, 0, 0, CELL, CELL, 256, 256);
+        }
+
+        List<ControllerListEntry> entries = displayEntries();
+        int offset = clampScroll(entries);
+        for (int i = 0; i < visibleCells; i++) {
+            int index = offset + i;
+            if (index >= entries.size()) {
+                break;
+            }
+            ControllerListEntry entry = entries.get(index);
+            int col = i % ControllerListMenu.COLUMNS;
+            int row = i / ControllerListMenu.COLUMNS;
+            int x = leftPos + GRID_X + col * CELL;
+            int y = topPos + GRID_Y + row * CELL;
+            ItemStack display = entry.template().copy();
+            display.setCount(1);
+            graphics.renderItem(display, x + 1, y + 1);
+            if (entry.count() > 1) {
+                drawScaledCount(graphics, formatCount(entry.count()), x, y);
+            }
+        }
+        renderScrollbar(graphics, entries.size());
+    }
+
+    /** 本体の StorageGuiHelper と同じ3分割で背景を縦に伸ばす。 */
+    private void renderStorageBackground(GuiGraphics graphics, int x, int y, int width, int height) {
+        int half = Math.min(height / 2, 150);
+        graphics.blit(BACKGROUND, x, y, 0, 0, width, 17 + half, 256, 256);
+        int middle = 0;
+        if (height / 2 > 150) {
+            middle = (height / 2 - 150) * 2;
+            graphics.blit(BACKGROUND, x, y + 17 + half, 0, 17, width, middle, 256, 256);
+        }
+        graphics.blit(BACKGROUND, x, y + 17 + half + middle, 0, 256 - (97 + half), width, 97 + half, 256, 256);
+    }
+
+    private void renderScrollbar(GuiGraphics graphics, int totalEntries) {
+        int trackX = leftPos + SCROLL_BAR_X;
+        int trackY = topPos + SCROLL_BAR_Y;
+        int trackHeight = menu.rows() * CELL - 2;
+        // バニラの検索タブの溝を縦に伸ばす。
+        graphics.blit(SEARCH_TAB, trackX, trackY, 175, 17, 12, 2, 256, 256);
+        if (trackHeight > 4) {
+            graphics.blit(SEARCH_TAB, trackX, trackY + 2, 175, 57, 12, trackHeight - 4, 256, 256);
+        }
+        graphics.blit(SEARCH_TAB, trackX, trackY + trackHeight - 2, 175, 127, 12, 2, 256, 256);
+
+        int visible = menu.rows() * ControllerListMenu.COLUMNS;
+        int thumbHeight = totalEntries <= visible ? trackHeight
+                : Math.max(SCROLLER_HEIGHT, trackHeight * visible / totalEntries);
+        int maxScroll = Math.max(1, totalEntries - visible);
+        int thumbOffset = totalEntries <= visible ? 0
+                : (trackHeight - thumbHeight) * scrollOffset / maxScroll;
+        graphics.blitSprite(SCROLLER_SPRITE, trackX, trackY + 1 + thumbOffset, 12, SCROLLER_HEIGHT);
+    }
+
+    private static String formatCount(long count) {
+        if (count >= 1_000_000) {
+            return trimDecimal(count / 1_000_000.0) + "M";
+        }
+        if (count >= 1_000) {
+            return trimDecimal(count / 1_000.0) + "k";
+        }
+        return Long.toString(count);
+    }
+
+    private static String trimDecimal(double value) {
+        String text = String.format(Locale.ROOT, "%.1f", value);
+        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
+    }
+
+    private void drawScaledCount(GuiGraphics graphics, String text, int cellX, int cellY) {
+        graphics.pose().pushPose();
+        float scale = 0.5f;
+        int textWidth = font.width(text);
+        float drawX = cellX + 17 - textWidth * scale;
+        float drawY = cellY + 17 - 9 * scale;
+        graphics.pose().translate(drawX, drawY, 0);
+        graphics.pose().scale(scale, scale, 1.0f);
+        graphics.drawString(font, text, 0, 0, 0xFFFFFF, true);
+        graphics.pose().popPose();
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        int index = hoveredGridIndex(mouseX, mouseY);
+        if (index >= 0) {
+            List<ControllerListEntry> entries = displayEntries();
+            if (index < entries.size()) {
+                int col = index % ControllerListMenu.COLUMNS;
+                int row = index / ControllerListMenu.COLUMNS;
+                int x = leftPos + GRID_X + col * CELL;
+                int y = topPos + GRID_Y + row * CELL;
+                graphics.fill(x, y, x + CELL, y + CELL, 0x40FFFFFF);
+                graphics.renderTooltip(font, entries.get(index).displayStack(), mouseX, mouseY);
+            }
+        }
+    }
+
+    private int hoveredGridIndex(double mouseX, double mouseY) {
+        double gx = mouseX - leftPos - 7;
+        double gy = mouseY - topPos - 17;
+        if (gx < 0 || gy < 0) {
+            return -1;
+        }
+        int col = (int) (gx / CELL);
+        int row = (int) (gy / CELL);
+        if (col >= ControllerListMenu.COLUMNS || row >= menu.rows()) {
+            return -1;
+        }
+        return clampScroll(displayEntries()) + row * ControllerListMenu.COLUMNS + col;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int gridIndex = hoveredGridIndex(mouseX, mouseY);
+        if (gridIndex >= 0 && (button == 0 || button == 1)) {
+            List<ControllerListEntry> entries = displayEntries();
+            if (gridIndex < entries.size()) {
+                ControllerListEntry entry = entries.get(gridIndex);
+                ControllerListActionPayload.Action action;
+                if (!menu.getCarried().isEmpty()) {
+                    action = ControllerListActionPayload.Action.INSERT_CARRIED;
+                } else if (hasShiftDown()) {
+                    action = ControllerListActionPayload.Action.EXTRACT_TO_INVENTORY;
+                } else if (button == 1) {
+                    action = ControllerListActionPayload.Action.EXTRACT_HALF;
+                } else {
+                    action = ControllerListActionPayload.Action.EXTRACT_FULL;
+                }
+                Services.CONTROLLER_LIST_NETWORKING.sendAction(new ControllerListActionPayload(
+                        menu.controllerPos(), action, entry.template().copy()));
+                return true;
+            }
+        }
+        // スクロールバーの溝をクリックしたら、そこへつまみを寄せる。
+        double sx = mouseX - leftPos - SCROLL_BAR_X;
+        double sy = mouseY - topPos - SCROLL_BAR_Y;
+        int trackHeight = menu.rows() * CELL - 2;
+        if (sx >= 0 && sx < 12 && sy >= 0 && sy < trackHeight && button == 0) {
+            draggingScroll = true;
+            scrollToMouseY(sy);
+            return true;
+        }
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        // 持ち物スロットを触った後も、検索欄へすぐ打てるようにする。
+        if (searchBox != null && isOverPlayerSlots(mouseX, mouseY)) {
+            searchBox.setFocused(true);
+        }
+        return handled;
+    }
+
+    private boolean isOverPlayerSlots(double mouseX, double mouseY) {
+        double gx = mouseX - leftPos;
+        double gy = mouseY - topPos;
+        return gx >= ControllerListMenu.PLAYER_SLOT_X - 1 && gx < ControllerListMenu.PLAYER_SLOT_X + 9 * CELL
+                && gy >= imageHeight - 82 - 1 && gy < imageHeight - 6;
+    }
+
+    private void scrollToMouseY(double relativeY) {
+        List<ControllerListEntry> entries = displayEntries();
+        int visible = menu.rows() * ControllerListMenu.COLUMNS;
+        int maxScroll = maxScroll(entries);
+        if (maxScroll <= 0) {
+            scrollOffset = 0;
+            return;
+        }
+        int trackHeight = menu.rows() * CELL - 2;
+        int thumbHeight = Math.max(SCROLLER_HEIGHT, trackHeight * visible / Math.max(visible, entries.size()));
+        int thumbTop = (int) Math.max(0, Math.min(trackHeight - thumbHeight, relativeY - thumbHeight / 2.0));
+        scrollOffset = thumbTop * maxScroll / Math.max(1, trackHeight - thumbHeight);
+        clampScroll(entries);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingScroll) {
+            scrollToMouseY(mouseY - topPos - SCROLL_BAR_Y);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (draggingScroll && button == 0) {
+            draggingScroll = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        List<ControllerListEntry> entries = displayEntries();
+        int delta = scrollY > 0 ? -3 : 3;
+        scrollOffset = Math.max(0, Math.min(maxScroll(entries), scrollOffset + delta));
+        return true;
+    }
+
+    @Override
+    public ControllerListMenu getMenu() {
+        return menu;
+    }
+}

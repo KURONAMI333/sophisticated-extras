@@ -1,0 +1,34 @@
+package com.kuronami.ssextras.controllerlist;
+
+import com.kuronami.ssextras.Constants;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.inventory.MenuType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * NeoForge 側のメニュー種別。共通の {@link ControllerListMenus} へも登録する。
+ */
+public final class NeoForgeControllerListMenus {
+
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, Constants.MOD_ID);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<ControllerListMenu>> CONTROLLER_LIST =
+            MENUS.register("controller_list",
+                    () -> new MenuType<>(ControllerListMenu::new, FeatureFlagSet.of()));
+
+    private NeoForgeControllerListMenus() {
+    }
+
+    public static void register(IEventBus eventBus) {
+        MENUS.register(eventBus);
+        eventBus.addListener((net.neoforged.neoforge.registries.RegisterEvent event) -> {
+            if (event.getRegistryKey().equals(Registries.MENU)) {
+                ControllerListMenus.register(CONTROLLER_LIST.get());
+            }
+        });
+    }
+}

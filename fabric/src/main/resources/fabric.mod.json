@@ -19,7 +19,8 @@
             "com.kuronami.ssextras.Ssextras"
         ],
         "client": [
-            "com.kuronami.ssextras.compost.FabricCompostClient"
+            "com.kuronami.ssextras.compost.FabricCompostClient",
+            "com.kuronami.ssextras.controllerlist.FabricControllerListClient"
         ]
     },
     "mixins": [
