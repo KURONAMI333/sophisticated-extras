@@ -2,6 +2,18 @@ plugins {
     id 'multiloader-loader'
     id 'fabric-loom'
 }
+repositories {
+    maven {
+        name = 'FabricMC'
+        url = 'https://maven.fabricmc.net/'
+        content { includeGroup('teamreborn') }
+    }
+    maven {
+        name = 'PortingLib'
+        url = 'https://mvn.devos.one/snapshots/'
+        content { includeGroup('io.github.fabricators_of_create.Porting-Lib') }
+    }
+}
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered {
@@ -13,6 +25,20 @@ dependencies {
     modImplementation "maven.modrinth:sophisticated-core-unofficial-fabric-port:ZLVrtF0Q"
     modImplementation "maven.modrinth:sophisticated-storage-unofficial-fabric-port:kjNlOByJ"
     modImplementation "maven.modrinth:forge-config-api-port:N5qzq0XV"
+    // Local runtime only (not bundled): the Fabric ports above Jar-in-Jar the libraries below,
+    // but Loom's named dev runtime does not pick those nested jars up (the loader then stops on
+    // team_reborn_energy), so resolve the same artifacts from Maven for :fabric:runClient.
+    modLocalRuntime "teamreborn:energy:4.1.0"
+    // Porting Lib modules bundled in sophisticated-core-unofficial-fabric-port (same version).
+    ['conditions', 'core', 'fluids', 'item_abilities', 'lazy_registration', 'level_events',
+     'loot', 'model_loader', 'render_types', 'transfer'].each { module ->
+        modLocalRuntime "io.github.fabricators_of_create.Porting-Lib:${module}:3.1.0-beta.47+1.21.1"
+    }
+    modLocalRuntime "io.github.llamalad7:mixinextras-fabric:0.5.0-beta.3"
+    // night-config bundled in forge-config-api-port (plain libraries, no fabric.mod.json,
+    // so they belong on the classpath via implementation, not the mod list).
+    implementation "com.electronwill.night-config:core:3.8.0"
+    implementation "com.electronwill.night-config:toml:3.8.0"
 }
 
 loom {
