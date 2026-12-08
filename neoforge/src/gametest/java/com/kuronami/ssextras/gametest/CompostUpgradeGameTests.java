@@ -194,10 +194,40 @@ public class CompostUpgradeGameTests {
     @PrefixGameTestTemplate(false)
     @GameTest(template = "empty3x3x3")
     public static void compostAndMagnetShareAChest(GameTestHelper helper) {
-        StorageBlockEntity storage = place(helper);
-        ItemStack remainder = storage.getStorageWrapper().getUpgradeHandler()
-                .insertItem(1, new ItemStack(ModItems.MAGNET_UPGRADE.get()), false);
-        if (!remainder.isEmpty()) {
+        // 木の箱はアップグレード枠が1つしかないため、枠の多いダイヤの箱で同居を確かめる。
+        helper.setBlock(POS, ModBlocks.DIAMOND_CHEST.get());
+        BlockEntity blockEntity = helper.getBlockEntity(POS);
+        if (!(blockEntity instanceof StorageBlockEntity storage)) {
+            helper.fail("no storage block entity", POS);
+            return;
+        }
+        var upgrades = storage.getStorageWrapper().getUpgradeHandler();
+        if (upgrades.getSlots() < 2) {
+            helper.fail("the diamond chest should have at least two upgrade slots", POS);
+            return;
+        }
+        ItemStack compostRemainder = upgrades.insertItem(0,
+                new ItemStack(NeoForgeCompostItems.COMPOST_UPGRADE.get()), false);
+        if (!compostRemainder.isEmpty()) {
+            helper.fail("could not insert the compost upgrade", POS);
+            return;
+        }
+        int magnetSlot = -1;
+        for (int slot = 1; slot < upgrades.getSlots(); slot++) {
+            if (upgrades.getStackInSlot(slot).isEmpty()) {
+                magnetSlot = slot;
+                break;
+            }
+        }
+        if (magnetSlot < 0) {
+            helper.fail("no free upgrade slot next to the compost upgrade", POS);
+            return;
+        }
+        ItemStack remainder = upgrades.insertItem(magnetSlot,
+                new ItemStack(ModItems.MAGNET_UPGRADE.get()), false);
+        if (!remainder.isEmpty()
+                || upgrades.getStackInSlot(0).isEmpty()
+                || upgrades.getStackInSlot(magnetSlot).isEmpty()) {
             helper.fail("the magnet upgrade should fit next to the compost upgrade", POS);
         }
         helper.succeed();
