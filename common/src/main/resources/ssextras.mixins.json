@@ -5,9 +5,13 @@
   "refmap": "${mod_id}.refmap.json",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockEntityChangedMixin"
+    "BlockEntityChangedMixin",
+    "MagnetRadiusMixin",
+    "MagnetContainerPacketMixin"
   ],
-  "client": [],
+  "client": [
+    "MagnetUpgradeTabMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1

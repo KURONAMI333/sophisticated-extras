@@ -27,4 +27,10 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
         return FabricConfig.autoDisplayEnabled();
     }
+
+    @Override
+    public boolean isMagnetRangeEnabled() {
+
+        return FabricConfig.magnetRangeEnabled();
+    }
 }

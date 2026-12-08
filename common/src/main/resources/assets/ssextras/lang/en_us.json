@@ -3,5 +3,7 @@
   "item.ssextras.compost_upgrade.tooltip": "Turns compostable items from storage into bone meal",
   "gui.ssextras.upgrades.compost": "Compost",
   "gui.ssextras.upgrades.compost.tooltip": "Compost Settings",
-  "gui.ssextras.upgrades.compost.stage": "Stage: %s"
+  "gui.ssextras.upgrades.compost.stage": "Stage: %s",
+  "gui.ssextras.magnet.range": "Range",
+  "gui.ssextras.magnet.range_value": "Range: %s"
 }

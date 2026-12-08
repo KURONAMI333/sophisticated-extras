@@ -23,38 +23,60 @@ public final class FabricConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String FILE_NAME = "ssextras.json";
     private static final String AUTO_DISPLAY_ENABLED = "autoDisplayEnabled";
+    private static final String MAGNET_RANGE_ENABLED = "magnetRangeEnabled";
 
     private static Boolean autoDisplayEnabled;
+    private static Boolean magnetRangeEnabled;
 
     private FabricConfig() {
     }
 
     public static synchronized boolean autoDisplayEnabled() {
         if (autoDisplayEnabled == null) {
-            autoDisplayEnabled = read();
+            load();
         }
         return autoDisplayEnabled;
     }
 
-    private static boolean read() {
+    public static synchronized boolean magnetRangeEnabled() {
+        if (magnetRangeEnabled == null) {
+            load();
+        }
+        return magnetRangeEnabled;
+    }
+
+    private static void load() {
+        JsonObject json = read();
+        autoDisplayEnabled = value(json, AUTO_DISPLAY_ENABLED);
+        magnetRangeEnabled = value(json, MAGNET_RANGE_ENABLED);
+    }
+
+    private static boolean value(JsonObject json, String key) {
+        if (json == null) {
+            return true;
+        }
+        JsonElement value = json.get(key);
+        return value == null || value.getAsBoolean();
+    }
+
+    private static JsonObject read() {
         Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
         if (Files.notExists(path)) {
             writeDefault(path);
-            return true;
+            return null;
         }
         try (Reader reader = Files.newBufferedReader(path)) {
-            JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-            JsonElement value = json.get(AUTO_DISPLAY_ENABLED);
-            return value == null || value.getAsBoolean();
+            return JsonParser.parseReader(reader).getAsJsonObject();
         } catch (IOException | RuntimeException e) {
             Constants.LOG.warn("Failed to read the config at {}, using defaults.", path, e);
-            return true;
+            return null;
         }
     }
 
     private static void writeDefault(Path path) {
         JsonObject json = new JsonObject();
         json.addProperty(AUTO_DISPLAY_ENABLED, true);
+        json.addProperty(MAGNET_RANGE_ENABLED, true);
         try {
             Files.createDirectories(path.getParent());
             try (Writer writer = Files.newBufferedWriter(path)) {

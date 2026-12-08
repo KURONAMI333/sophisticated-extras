@@ -13,6 +13,10 @@ public final class Config {
             .comment("Automatically show the most abundant item on the front of a Sophisticated Storage block.")
             .define("autoDisplayEnabled", true);
 
+    public static final ModConfigSpec.BooleanValue MAGNET_RANGE_ENABLED = BUILDER
+            .comment("Allow lowering each magnet upgrade's pickup range below the server magnet range.")
+            .define("magnetRangeEnabled", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {

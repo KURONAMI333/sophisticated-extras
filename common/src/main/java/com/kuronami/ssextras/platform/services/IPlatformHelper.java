@@ -32,6 +32,13 @@ public interface IPlatformHelper {
     boolean isAutoDisplayEnabled();
 
     /**
+     * マグネットの範囲をアップグレードごとに下げる機能が有効か。config の既定は有効。
+     *
+     * @return 有効なら true。
+     */
+    boolean isMagnetRangeEnabled();
+
+    /**
      * Gets the name of the environment type as a string.
      *
      * @return The name of the environment type.

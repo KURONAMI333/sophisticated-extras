@@ -31,4 +31,10 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
         // サーバー設定はワールドに入るまで読まれない。それまでは既定の有効として扱う。
         return !Config.SPEC.isLoaded() || Config.AUTO_DISPLAY_ENABLED.get();
     }
+
+    @Override
+    public boolean isMagnetRangeEnabled() {
+
+        return !Config.SPEC.isLoaded() || Config.MAGNET_RANGE_ENABLED.get();
+    }
 }
