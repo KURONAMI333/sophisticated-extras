@@ -11,6 +11,7 @@ import net.p3pp3rf1y.sophisticatedcore.client.gui.UpgradeSettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.filter.FilterUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.filter.FilterUpgradeTab;
+import net.p3pp3rf1y.sophisticatedstorage.block.StorageWrapper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -38,6 +39,10 @@ public abstract class FilterUpgradeTabMixin extends UpgradeSettingsTab<FilterUpg
                                          StorageScreenBase<?> screen, Component title, Component tooltip,
                                          CallbackInfo ci) {
         if (!Services.PLATFORM.isFilterFacesEnabled()) {
+            return;
+        }
+        // 面の展開図が効くのは SS の箱だけなので、リュックのフィルタタブには出さない。
+        if (!(screen.getMenu().getStorageWrapper() instanceof StorageWrapper)) {
             return;
         }
         // 方向トグル（x+3, y+24）の右に、箱の展開図の6マス。
