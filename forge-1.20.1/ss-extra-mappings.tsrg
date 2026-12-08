@@ -1,0 +1,15 @@
+tsrg2 left right
+net/p3pp3rf1y/sophisticatedcore/upgrades/filter/FilterUpgradeContainer net/p3pp3rf1y/sophisticatedcore/upgrades/filter/FilterUpgradeContainer
+	handleMessage (Lnet/minecraft/nbt/CompoundTag;)V handleMessage
+net/p3pp3rf1y/sophisticatedcore/upgrades/magnet/MagnetUpgradeContainer net/p3pp3rf1y/sophisticatedcore/upgrades/magnet/MagnetUpgradeContainer
+	handleMessage (Lnet/minecraft/nbt/CompoundTag;)V handleMessage
+net/p3pp3rf1y/sophisticatedcore/upgrades/magnet/MagnetUpgradeWrapper net/p3pp3rf1y/sophisticatedcore/upgrades/magnet/MagnetUpgradeWrapper
+	pickupItems (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I pickupItems
+	pickupXpOrbs (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I pickupXpOrbs
+net/p3pp3rf1y/sophisticatedcore/upgrades/magnet/MagnetUpgradeItem net/p3pp3rf1y/sophisticatedcore/upgrades/magnet/MagnetUpgradeItem
+	getRadius ()I getRadius
+net/p3pp3rf1y/sophisticatedstorage/block/StorageBlockEntity net/p3pp3rf1y/sophisticatedstorage/block/StorageBlockEntity
+	getCapability (Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional; getCapability
+net/p3pp3rf1y/sophisticatedstorage/block/ChestBlock net/p3pp3rf1y/sophisticatedstorage/block/ChestBlock
+	getStateForPlacement (Lnet/minecraft/world/item/context/BlockPlaceContext;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/material/FluidState;IILnet/minecraft/world/level/block/state/properties/WoodType;ZZ)Lnet/minecraft/world/level/block/state/BlockState; getStateForPlacement
+	candidatePartnerFacing (Lnet/minecraft/world/item/context/BlockPlaceContext;Lnet/minecraft/core/Direction;IILnet/minecraft/world/level/block/state/properties/WoodType;Z)Lnet/minecraft/core/Direction; candidatePartnerFacing

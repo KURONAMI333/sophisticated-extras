@@ -2,6 +2,19 @@ plugins {
     id 'java-library'
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
     id 'org.parchmentmc.librarian.forgegradle' version '1.+'
+    // 本番 jar 用 refmap 生成（バニラのメソッドを SRG 名へ対応付ける）。
+    id 'org.spongepowered.mixin' version '0.7.+'
+}
+
+mixin {
+    add sourceSets.main, "ssextras.refmap.json"
+    config "ssextras.mixins.json"
+    // SS 本体（Core/Storage）のクラスは FG の SRG マッピング表に入っていないため、
+    // Mixin AP は本体メソッドへの @Inject/@Redirect を「Unable to locate obfuscation
+    // mapping」でエラーにする。本体のメソッド名は難読化されていない（identity）ので、
+    // 対象メンバだけを identity 対応で載せた tsrg を追加で読ませる。新しい Mixin が
+    // 本体のメソッドへ当たる時はここへ同じ形で1行足す（本体の版を上げる時は実在を確認）。
+    extraMappings file("ss-extra-mappings.tsrg")
 }
 
 version = mod_version
@@ -85,6 +98,8 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
     compileOnly 'org.spongepowered:mixin:0.8.5'
+    // refmap 生成（MixinGradle の mixin { add } と組で、reobf 時に SRG 名へ書き直される）。
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     // ホスト MOD（compileOnly + fg.deobf）。本体 jar には同梱されず、必須依存として宣言される。
     compileOnly fg.deobf("maven.modrinth:sophisticated-core:${core_version_id}")

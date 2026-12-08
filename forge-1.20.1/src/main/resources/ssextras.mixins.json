@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.kuronami.ssextras.mixin",
   "compatibilityLevel": "JAVA_17",
+  "refmap": "ssextras.refmap.json",
   "mixins": [
     "BlockEntityChangedMixin",
     "MagnetRadiusMixin",
