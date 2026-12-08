@@ -21,6 +21,10 @@ public final class Config {
             .comment("Allow restricting a filter upgrade to selected block faces.")
             .define("filterFacesEnabled", true);
 
+    public static final ModConfigSpec.BooleanValue CHEST_AUTO_MERGE = BUILDER
+            .comment("Automatically merge a newly placed Sophisticated Storage chest with an adjacent single chest. Sneaking while placing against another chest still merges.")
+            .define("chestAutoMerge", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {

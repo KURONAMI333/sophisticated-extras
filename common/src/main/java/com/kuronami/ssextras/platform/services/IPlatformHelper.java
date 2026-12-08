@@ -46,6 +46,13 @@ public interface IPlatformHelper {
     boolean isFilterFacesEnabled();
 
     /**
+     * チェストを置いたときに隣の単体チェストと自動で合体させるか。config の既定は有効。
+     *
+     * @return 自動で合体させるなら true。
+     */
+    boolean isChestAutoMerge();
+
+    /**
      * Gets the name of the environment type as a string.
      *
      * @return The name of the environment type.

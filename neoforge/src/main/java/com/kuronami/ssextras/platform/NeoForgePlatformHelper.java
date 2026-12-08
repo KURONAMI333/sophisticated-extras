@@ -43,4 +43,10 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
         return !Config.SPEC.isLoaded() || Config.FILTER_FACES_ENABLED.get();
     }
+
+    @Override
+    public boolean isChestAutoMerge() {
+
+        return !Config.SPEC.isLoaded() || Config.CHEST_AUTO_MERGE.get();
+    }
 }

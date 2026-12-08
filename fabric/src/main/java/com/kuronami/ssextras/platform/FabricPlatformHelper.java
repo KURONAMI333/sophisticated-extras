@@ -39,4 +39,10 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
         return FabricConfig.filterFacesEnabled();
     }
+
+    @Override
+    public boolean isChestAutoMerge() {
+
+        return FabricConfig.chestAutoMerge();
+    }
 }

@@ -9,7 +9,8 @@
     "MagnetRadiusMixin",
     "MagnetContainerPacketMixin",
     "FilterContainerPacketMixin",
-    "StorageExternalHandlerMixin"
+    "StorageExternalHandlerMixin",
+    "ChestAutoMergeMixin"
   ],
   "client": [
     "MagnetUpgradeTabMixin",

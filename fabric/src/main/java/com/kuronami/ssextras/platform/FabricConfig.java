@@ -25,10 +25,12 @@ public final class FabricConfig {
     private static final String AUTO_DISPLAY_ENABLED = "autoDisplayEnabled";
     private static final String MAGNET_RANGE_ENABLED = "magnetRangeEnabled";
     private static final String FILTER_FACES_ENABLED = "filterFacesEnabled";
+    private static final String CHEST_AUTO_MERGE = "chestAutoMerge";
 
     private static Boolean autoDisplayEnabled;
     private static Boolean magnetRangeEnabled;
     private static Boolean filterFacesEnabled;
+    private static Boolean chestAutoMerge;
 
     private FabricConfig() {
     }
@@ -54,11 +56,19 @@ public final class FabricConfig {
         return filterFacesEnabled;
     }
 
+    public static synchronized boolean chestAutoMerge() {
+        if (chestAutoMerge == null) {
+            load();
+        }
+        return chestAutoMerge;
+    }
+
     private static void load() {
         JsonObject json = read();
         autoDisplayEnabled = value(json, AUTO_DISPLAY_ENABLED);
         magnetRangeEnabled = value(json, MAGNET_RANGE_ENABLED);
         filterFacesEnabled = value(json, FILTER_FACES_ENABLED);
+        chestAutoMerge = value(json, CHEST_AUTO_MERGE);
     }
 
     private static boolean value(JsonObject json, String key) {
@@ -88,6 +98,7 @@ public final class FabricConfig {
         json.addProperty(AUTO_DISPLAY_ENABLED, true);
         json.addProperty(MAGNET_RANGE_ENABLED, true);
         json.addProperty(FILTER_FACES_ENABLED, true);
+        json.addProperty(CHEST_AUTO_MERGE, true);
         try {
             Files.createDirectories(path.getParent());
             try (Writer writer = Files.newBufferedWriter(path)) {
