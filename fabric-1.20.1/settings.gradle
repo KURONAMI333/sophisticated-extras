@@ -8,4 +8,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'ss-extras-fabric-1.20.1'
+rootProject.name = 'sophisticatedextras-fabric-1.20.1'

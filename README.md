@@ -1,4 +1,4 @@
-# SS Extras
+# Sophisticated Extras
 
 A small add-on for Sophisticated Storage. It puts the item you have stored most of on the front of a chest, barrel or shulker box, so you can tell at a glance what a container holds.
 
@@ -20,7 +20,7 @@ No new right-click action is added. Opening, inserting and taking items work exa
 |---|---|---|
 | `autoDisplayEnabled` | `true` | Turn automatic front display on or off |
 
-On NeoForge this is a server config entry in `ssextras-server.toml`. On the Fabric port it is `config/ssextras.json`.
+On NeoForge this is a server config entry in `sophisticatedextras-server.toml`. On the Fabric port it is `config/sophisticatedextras.json`.
 
 ## Downloads and support
 

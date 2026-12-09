@@ -8,18 +8,18 @@
         "${mod_author}"
     ],
     "contact": {
-        "homepage": "https://www.curseforge.com/minecraft/mc-mods/ss-extras",
-        "sources": "https://github.com/KURONAMI333/ss-extras"
+        "homepage": "https://www.curseforge.com/minecraft/mc-mods/sophisticated-extras",
+        "sources": "https://github.com/KURONAMI333/sophisticated-extras"
     },
     "license": "${license}",
     "environment": "*",
     "entrypoints": {
         "main": [
-            "com.kuronami.ssextras.Ssextras"
+            "com.kuronami.sophisticatedextras.SophisticatedExtras"
         ],
         "client": [
-            "com.kuronami.ssextras.compost.FabricCompostClient",
-            "com.kuronami.ssextras.controllerlist.FabricControllerListClient"
+            "com.kuronami.sophisticatedextras.compost.FabricCompostClient",
+            "com.kuronami.sophisticatedextras.controllerlist.FabricControllerListClient"
         ]
     },
     "mixins": [

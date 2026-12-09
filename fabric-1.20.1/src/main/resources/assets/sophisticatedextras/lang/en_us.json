@@ -1,0 +1,21 @@
+{
+  "item.sophisticatedextras.compost_upgrade": "Compost upgrade",
+  "item.sophisticatedextras.compost_upgrade.tooltip": "Turns compostable items from storage into bone meal",
+  "gui.sophisticatedextras.upgrades.compost": "Compost",
+  "gui.sophisticatedextras.upgrades.compost.tooltip": "Compost Settings",
+  "gui.sophisticatedextras.upgrades.compost.stage": "Stage: %s",
+  "gui.sophisticatedextras.magnet.range": "Range",
+  "gui.sophisticatedextras.filter.face.down": "Down",
+  "gui.sophisticatedextras.filter.face.up": "Up",
+  "gui.sophisticatedextras.filter.face.north": "North",
+  "gui.sophisticatedextras.filter.face.south": "South",
+  "gui.sophisticatedextras.filter.face.west": "West",
+  "gui.sophisticatedextras.filter.face.east": "East",
+  "gui.sophisticatedextras.controller_list.title": "Controller",
+  "gui.sophisticatedextras.controller_list.sort.count": "Count",
+  "gui.sophisticatedextras.controller_list.sort.name": "Name",
+  "gui.sophisticatedextras.controller_list.sort.mod": "MOD",
+  "gui.sophisticatedextras.controller_list.sort.ascending": "Ascending",
+  "gui.sophisticatedextras.controller_list.sort.descending": "Descending",
+  "upgrade_group.sophisticatedextras.compost": "Compost Upgrades"
+}

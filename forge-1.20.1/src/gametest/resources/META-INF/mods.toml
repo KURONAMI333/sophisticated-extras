@@ -8,34 +8,34 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 
 [[mods]]
-modId="ssextras_gametest"
+modId="sophisticatedextras_gametest"
 version="0.0.0"
-displayName="SS Extras GameTests (dev only)"
+displayName="Sophisticated Extras GameTests (dev only)"
 authors="KURONAMI"
-description='''Holds the SS Extras GameTests. Development only; never shipped.'''
+description='''Holds the Sophisticated Extras GameTests. Development only; never shipped.'''
 
-[[dependencies.ssextras_gametest]]
+[[dependencies.sophisticatedextras_gametest]]
     modId="forge"
     mandatory=true
     versionRange="[47,)"
     ordering="NONE"
     side="BOTH"
 
-[[dependencies.ssextras_gametest]]
+[[dependencies.sophisticatedextras_gametest]]
     modId="minecraft"
     mandatory=true
     versionRange="[1.20.1,1.21)"
     ordering="NONE"
     side="BOTH"
 
-[[dependencies.ssextras_gametest]]
-    modId="ssextras"
+[[dependencies.sophisticatedextras_gametest]]
+    modId="sophisticatedextras"
     mandatory=true
     versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
 
-[[dependencies.ssextras_gametest]]
+[[dependencies.sophisticatedextras_gametest]]
     modId="sophisticatedstorage"
     mandatory=true
     versionRange="[0,)"

@@ -1,0 +1,21 @@
+{
+  "item.sophisticatedextras.compost_upgrade": "堆肥アップグレード",
+  "item.sophisticatedextras.compost_upgrade.tooltip": "箱の中の堆肥にできるアイテムを骨粉に変えます。",
+  "gui.sophisticatedextras.upgrades.compost": "堆肥",
+  "gui.sophisticatedextras.upgrades.compost.tooltip": "堆肥の設定",
+  "gui.sophisticatedextras.upgrades.compost.stage": "段階: %s",
+  "gui.sophisticatedextras.magnet.range": "範囲",
+  "gui.sophisticatedextras.filter.face.down": "下",
+  "gui.sophisticatedextras.filter.face.up": "上",
+  "gui.sophisticatedextras.filter.face.north": "北",
+  "gui.sophisticatedextras.filter.face.south": "南",
+  "gui.sophisticatedextras.filter.face.west": "西",
+  "gui.sophisticatedextras.filter.face.east": "東",
+  "gui.sophisticatedextras.controller_list.title": "コントローラ",
+  "gui.sophisticatedextras.controller_list.sort.count": "数",
+  "gui.sophisticatedextras.controller_list.sort.name": "名前",
+  "gui.sophisticatedextras.controller_list.sort.mod": "MOD",
+  "gui.sophisticatedextras.controller_list.sort.ascending": "昇順",
+  "gui.sophisticatedextras.controller_list.sort.descending": "降順",
+  "upgrade_group.sophisticatedextras.compost": "堆肥アップグレード"
+}

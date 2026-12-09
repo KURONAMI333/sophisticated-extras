@@ -1,7 +1,7 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${license}"
-displayURL="https://www.curseforge.com/minecraft/mc-mods/ss-extras"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/sophisticated-extras"
 
 [[mods]]
 modId="${mod_id}"

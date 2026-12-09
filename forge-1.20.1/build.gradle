@@ -7,14 +7,14 @@ plugins {
 }
 
 mixin {
-    add sourceSets.main, "ssextras.refmap.json"
-    config "ssextras.mixins.json"
+    add sourceSets.main, "sophisticatedextras.refmap.json"
+    config "sophisticatedextras.mixins.json"
     // SS 本体（Core/Storage）のクラスは FG の SRG マッピング表に入っていないため、
     // Mixin AP は本体メソッドへの @Inject/@Redirect を「Unable to locate obfuscation
     // mapping」でエラーにする。本体のメソッド名は難読化されていない（identity）ので、
     // 対象メンバだけを identity 対応で載せた tsrg を追加で読ませる。新しい Mixin が
     // 本体のメソッドへ当たる時はここへ同じ形で1行足す（本体の版を上げる時は実在を確認）。
-    extraMappings file("ss-extra-mappings.tsrg")
+    extraMappings file("sophisticatedextras-extra-mappings.tsrg")
 }
 
 version = mod_version
@@ -66,7 +66,7 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
             // gametest source set を companion mod として載せる（出荷 jar には入らない）。
             // 同じ mod の2つ目の source だと resources が datapack として見えず
-            // テンプレート (ssextras:empty3x3x3) が見つからないため、mod を分ける。
+            // テンプレート (sophisticatedextras:empty3x3x3) が見つからないため、mod を分ける。
             mods {
                 "${mod_id}_gametest" {
                     source sourceSets.gametest

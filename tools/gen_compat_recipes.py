@@ -12,9 +12,9 @@ shapeless [他MODの箱 + minecraft:lever] -> sophisticatedstorage:chest/barrel�
 確かめた物だけを下の表に置く。出所は表のコメント参照。
 
 使い方: python3 tools/gen_compat_recipes.py
-出力先: common/src/main/resources/data/ssextras/recipe/（1.21.1）
-      fabric-1.20.1/src/main/resources/data/ssextras/recipes/（1.20.1 Fabric。1.20.1 は recipes/ を読む）
-      forge-1.20.1/src/main/resources/data/ssextras/recipes/（1.20.1 Forge）
+出力先: common/src/main/resources/data/sophisticatedextras/recipe/（1.21.1）
+      fabric-1.20.1/src/main/resources/data/sophisticatedextras/recipes/（1.20.1 Fabric。1.20.1 は recipes/ を読む）
+      forge-1.20.1/src/main/resources/data/sophisticatedextras/recipes/（1.20.1 Forge）
 
 1.20.1 版は本体がデータコンポーネントを持たないため、結果の木は NBT
 {woodType:"<wood>"} で付ける（本体 1.20.1 の oak_chest.json と同じ形）。
@@ -274,7 +274,7 @@ def build_recipe_forge_1201(modid: str, item_path: str, kind: str, wood_type: st
 
 
 def main() -> None:
-    out_dir = Path(__file__).resolve().parent.parent / "common/src/main/resources/data/ssextras/recipe"
+    out_dir = Path(__file__).resolve().parent.parent / "common/src/main/resources/data/sophisticatedextras/recipe"
     out_dir.mkdir(parents=True, exist_ok=True)
     for modid, item_path, kind, wood, source in TARGETS:
         wt = wood_type_of(wood)
@@ -287,7 +287,7 @@ def main() -> None:
 
     out_dir_1201 = (
         Path(__file__).resolve().parent.parent
-        / "fabric-1.20.1/src/main/resources/data/ssextras/recipes"
+        / "fabric-1.20.1/src/main/resources/data/sophisticatedextras/recipes"
     )
     out_dir_1201.mkdir(parents=True, exist_ok=True)
     for modid, item_path, kind, wood, source in TARGETS_1201:
@@ -301,7 +301,7 @@ def main() -> None:
 
     out_dir_forge = (
         Path(__file__).resolve().parent.parent
-        / "forge-1.20.1/src/main/resources/data/ssextras/recipes"
+        / "forge-1.20.1/src/main/resources/data/sophisticatedextras/recipes"
     )
     out_dir_forge.mkdir(parents=True, exist_ok=True)
     for modid, item_path, kind, wood, source in TARGETS_FORGE_1201:
@@ -336,7 +336,7 @@ def build_recipe_263(modid: str, item_path: str, kind: str, wood_type: str) -> d
 def generate_263() -> None:
     out_dir = (
         Path(__file__).resolve().parent.parent
-        / "neoforge-26.3/src/main/resources/data/ssextras/recipe"
+        / "neoforge-26.3/src/main/resources/data/sophisticatedextras/recipe"
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     for modid, item_path, kind, wood, source in TARGETS_263:

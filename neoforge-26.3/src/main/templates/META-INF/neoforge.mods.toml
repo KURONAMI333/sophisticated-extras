@@ -8,7 +8,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="KURONAMI"
-displayURL="https://www.curseforge.com/minecraft/mc-mods/ss-extras"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/sophisticated-extras"
 description='''
 Adds optional conveniences on top of Sophisticated Storage.
 '''

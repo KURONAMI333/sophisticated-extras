@@ -7,17 +7,17 @@ modLoader = "javafml"
 loaderVersion = "[1,)"
 license = "All Rights Reserved"
 [[mods]]
-modId = "ssextras_gametest"
+modId = "sophisticatedextras_gametest"
 version = "0.0.0"
-displayName = "SS Extras GameTests (dev only)"
-description = '''Holds the SS Extras GameTests. Development only; never shipped.'''
-[[dependencies.ssextras_gametest]]
-modId = "ssextras"
+displayName = "Sophisticated Extras GameTests (dev only)"
+description = '''Holds the Sophisticated Extras GameTests. Development only; never shipped.'''
+[[dependencies.sophisticatedextras_gametest]]
+modId = "sophisticatedextras"
 type = "required"
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
-[[dependencies.ssextras_gametest]]
+[[dependencies.sophisticatedextras_gametest]]
 modId = "sophisticatedstorage"
 type = "required"
 versionRange = "[0,)"
