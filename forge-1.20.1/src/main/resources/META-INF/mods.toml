@@ -7,6 +7,7 @@ displayURL="https://www.curseforge.com/minecraft/mc-mods/sophisticated-extras"
 modId="${mod_id}"
 version="${version}"
 displayName="${mod_name}"
+logoFile="logo.png"
 authors="${mod_author}"
 description='''${description}'''
 

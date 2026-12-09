@@ -3,6 +3,7 @@
     "id": "${mod_id}",
     "version": "${version}",
     "name": "${mod_name}",
+    "icon": "logo.png",
     "description": "${description}",
     "authors": [
         "${mod_author}"
