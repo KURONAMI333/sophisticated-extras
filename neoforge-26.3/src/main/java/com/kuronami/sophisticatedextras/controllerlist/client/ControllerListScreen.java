@@ -15,6 +15,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.p3pp3rf1y.sophisticatedcore.util.CountAbbreviator;
+import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,6 +34,8 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
 
     private static final Identifier BACKGROUND =
             Identifier.fromNamespaceAndPath("sophisticatedcore", "textures/gui/storage_background_9.png");
+    private static final Identifier BACKGROUND_WIDER =
+            Identifier.fromNamespaceAndPath("sophisticatedcore", "textures/gui/storage_background_9_wider.png");
     private static final Identifier SLOTS_BACKGROUND =
             Identifier.fromNamespaceAndPath("sophisticatedcore", "textures/gui/slots_background.png");
     private static final Identifier SCROLLER_BACKGROUND =
@@ -57,6 +61,10 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     private static final int SCROLL_BAR_Y = 17;
     private static final int SCROLL_BAR_WIDTH = 6;
     private static final int SCROLLER_MIN_HEIGHT = 32;
+    /** 本体と同じ: 一覧が溢れる時だけ板を 6px 広げ、バーを板の内側に置く。 */
+    private static final int WIDE_EXTRA = 6;
+    /** 本体と同じ: 99 を超える個数は短縮表記を縮小フォントで描く。 */
+    private static final int SPECIAL_COUNT_THRESHOLD = 99;
 
     private EditBox searchBox;
     private int searchBoxWidth = SEARCH_MIN_WIDTH;
@@ -219,11 +227,14 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         updateSearchBoxLayout();
-        renderStorageBackground(graphics, leftPos, topPos, ControllerListMenu.IMAGE_WIDTH, imageHeight - 114);
+        List<ControllerListEntry> entries = displayEntries();
+        boolean wider = hasScrollBar(entries.size());
+        renderStorageBackground(graphics, leftPos, topPos,
+                wider ? ControllerListMenu.IMAGE_WIDTH + WIDE_EXTRA : ControllerListMenu.IMAGE_WIDTH, imageHeight - 114,
+                wider ? BACKGROUND_WIDER : BACKGROUND);
         graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SLOTS_BACKGROUND,
                 leftPos + 7, topPos + 17, 0, 0, ControllerListMenu.COLUMNS * CELL, menu.rows() * CELL, 256, 256);
 
-        List<ControllerListEntry> entries = displayEntries();
         int offset = clampScroll(entries);
         int visibleCells = menu.rows() * ControllerListMenu.COLUMNS;
         for (int i = 0; i < visibleCells; i++) {
@@ -238,26 +249,45 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
             int y = topPos + GRID_Y + row * CELL;
             ItemStack display = entry.template().copy();
             display.setCount((int) Math.min(entry.count(), Integer.MAX_VALUE));
-            String countText = entry.count() >= 1000 ? formatCount(entry.count()) : null;
             graphics.item(display, x + 1, y + 1);
-            graphics.itemDecorations(font, display, x + 1, y + 1, countText);
+            if (entry.count() > SPECIAL_COUNT_THRESHOLD) {
+                graphics.itemDecorations(font, display, x + 1, y + 1, "");
+                extractSpecialCount(graphics, CountAbbreviator.abbreviate(display.getCount()), x + 1, y + 1);
+            } else {
+                graphics.itemDecorations(font, display, x + 1, y + 1, null);
+            }
         }
         renderScrollbar(graphics, entries.size());
         renderSearchField(graphics);
     }
 
     /** 本体の StorageGuiHelper と同じ3分割で背景を縦に伸ばす。 */
-    private void renderStorageBackground(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+    private void renderStorageBackground(GuiGraphicsExtractor graphics, int x, int y, int width, int height, Identifier texture) {
         int half = Math.min(height / 2, 150);
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y, 0, 0, width, 17 + half, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, 17 + half, 256, 256);
         int middle = 0;
         if (height / 2 > 150) {
             middle = (height / 2 - 150) * 2;
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y + 17 + half, 0, 17, width, middle, 256, 256);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y + 17 + half, 0, 17, width, middle, 256, 256);
         }
         int bottomY = y + 17 + half + middle;
         int bottomTop = 256 - (97 + half);
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, x, bottomY, 0, bottomTop, width, 256 - bottomTop, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, bottomY, 0, bottomTop, width, 256 - bottomTop, 256, 256);
+    }
+
+    /** 本体と同じ: 升の幅に収まるよう横に縮めて右下揃えで描く。 */
+    private void extractSpecialCount(GuiGraphicsExtractor graphics, String countText, int x, int y) {
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        float scale = Math.min(1.0f, 16.0f / font.width(countText));
+        if (scale < 1.0f) {
+            pose.scale(scale, scale);
+        }
+        graphics.text(font, countText,
+                (int) (((x + 17) - font.width(countText) * scale) / scale),
+                (int) ((y + 9 + (1.0f / (scale * scale) - 1.0f)) / scale),
+                0xFFFFFFFF, true);
+        pose.popMatrix();
     }
 
     /** 本体の SearchBox と同じ見た目: 灰色の帯に虫眼鏡だけを畳んで置く。 */
@@ -286,21 +316,6 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
                 SCROLLER_BACKGROUND, trackX, trackY, SCROLL_BAR_WIDTH, trackHeight);
         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
                 SCROLLER, trackX, trackY + thumbOffset, SCROLL_BAR_WIDTH, thumbHeight);
-    }
-
-    private static String formatCount(long count) {
-        if (count >= 1_000_000) {
-            return trimDecimal(count / 1_000_000.0) + "M";
-        }
-        if (count >= 1_000) {
-            return trimDecimal(count / 1_000.0) + "k";
-        }
-        return Long.toString(count);
-    }
-
-    private static String trimDecimal(double value) {
-        String text = String.format(Locale.ROOT, "%.1f", value);
-        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
     }
 
     @Override
