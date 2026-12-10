@@ -27,9 +27,9 @@ import java.util.Map;
  */
 public class ControllerListMenu extends AbstractContainerMenu {
 
-    public static final int IMAGE_WIDTH = 182;
+    public static final int IMAGE_WIDTH = 176;
     public static final int COLUMNS = 9;
-    public static final int PLAYER_SLOT_X = 11;
+    public static final int PLAYER_SLOT_X = 8;
     private static final int DEFAULT_ROWS = 6;
     private static final int SYNC_INTERVAL_TICKS = 10;
     private static final double MAX_DISTANCE = 32.0;
@@ -45,10 +45,10 @@ public class ControllerListMenu extends AbstractContainerMenu {
         PENDING_POS.remove();
     }
 
-    /** 画面の高さから収まる行数（3〜）。本体の画面と同じく 114 + 行数×18 が画像の高さ。 */
+    /** 画面の高さから収まる行数（3〜6）。本体の画面と同じく 114 + 行数×18 が画像の高さ。 */
     public static int rowsForHeight(int guiScaledHeight) {
         int rows = (guiScaledHeight - 114 - 8) / 18;
-        return Math.max(3, rows);
+        return Math.max(3, Math.min(6, rows));
     }
 
     public static int imageHeightForRows(int rows) {
@@ -78,7 +78,7 @@ public class ControllerListMenu extends AbstractContainerMenu {
         this.controllerPos = controllerPos;
         this.rows = rows;
         int imageHeight = imageHeightForRows(rows);
-        // ホットバー（0〜8）のあと本体（9〜35）。位置は本体の画面に合わせる（wider の背景では本体も +3 ずらす）。
+        // ホットバー（0〜8）のあと本体（9〜35）。位置は本体の画面に合わせる。
         for (int i = 0; i < 9; i++) {
             addSlot(new Slot(inventory, i, PLAYER_SLOT_X + i * 18, imageHeight - 24));
         }

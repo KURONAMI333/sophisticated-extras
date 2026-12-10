@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 並べ替え用の小さいボタン。本体の部品（ボタン台座と icons.png の記号）だけで組む。
+ * 並べ替え用の小さいボタン。本体の 12x12 ボタン台座と icons.png の記号で組む。
  */
 public class ControllerListSortButton extends AbstractWidget {
 
@@ -16,12 +16,17 @@ public class ControllerListSortButton extends AbstractWidget {
     public static final ResourceLocation ICONS =
             ResourceLocation.fromNamespaceAndPath("sophisticatedcore", "textures/gui/icons.png");
 
+    private static final int SIZE = 12;
+    private static final int BACKGROUND_U = 29;
+    private static final int HOVERED_BACKGROUND_U = 41;
+    private static final int BACKGROUND_V = 18;
+
     private final Runnable onPress;
     private int glyphColumn;
     private int glyphRow;
 
     public ControllerListSortButton(int x, int y, Runnable onPress) {
-        super(x, y, 10, 10, Component.empty());
+        super(x, y, SIZE, SIZE, Component.empty());
         this.onPress = onPress;
     }
 
@@ -32,11 +37,11 @@ public class ControllerListSortButton extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // 本体の 10x10 ボタン台座 (30,19) と、icons.png 左下の 8px 記号。
-        graphics.blit(CONTROLS, getX(), getY(), 30, 19, 10, 10, 256, 256);
-        int glyphU = glyphColumn * 12 + 2;
-        int glyphV = 146 + glyphRow * 12;
-        graphics.blit(ICONS, getX() + 1, getY() + 1, glyphU, glyphV, 8, 8, 256, 256);
+        boolean hovered = mouseX >= getX() && mouseX < getX() + getWidth()
+                && mouseY >= getY() && mouseY < getY() + getHeight();
+        graphics.blit(CONTROLS, getX(), getY(), hovered ? HOVERED_BACKGROUND_U : BACKGROUND_U, BACKGROUND_V,
+                SIZE, SIZE, 256, 256);
+        graphics.blit(ICONS, getX(), getY(), glyphColumn * SIZE, 144 + glyphRow * SIZE, SIZE, SIZE, 256, 256);
     }
 
     @Override

@@ -24,34 +24,45 @@ import java.util.Locale;
 /**
  * コントローラの合算一覧画面。
  *
- * <p>背景は本体の {@code storage_background_9_wider.png} を本体と同じ3分割で縦に伸ばし、
- * 下の板だけ左端をそろえて描く。検索欄はバニラの creative 検索タブの欄の絵の上に枠なしの
- * EditBox を置く。升は本体の {@code slots_background.png}、スクロールバーはバニラの
- * creative の溝と scroller。プレイヤーの持ち物はバニラのスロット（メニュー側が置く）。
+ * <p>背景・升・ボタンは本体（sophisticatedcore）のチェスト画面と同じ部品を使う。
+ * 検索欄は本体の SearchBox と同じく題名の行に置き、空の時は虫眼鏡だけに畳む。
+ * スクロールバーは本体の一覧と同じ 6px 幅。プレイヤーの持ち物はバニラのスロット。
  */
 public class ControllerListScreen extends net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<ControllerListMenu> {
 
     private static final Identifier BACKGROUND =
-            Identifier.fromNamespaceAndPath("sophisticatedcore", "textures/gui/storage_background_9_wider.png");
+            Identifier.fromNamespaceAndPath("sophisticatedcore", "textures/gui/storage_background_9.png");
     private static final Identifier SLOTS_BACKGROUND =
             Identifier.fromNamespaceAndPath("sophisticatedcore", "textures/gui/slots_background.png");
-    private static final Identifier SEARCH_TAB =
-            Identifier.withDefaultNamespace("textures/gui/container/creative_inventory/tab_item_search.png");
-    private static final Identifier SCROLLER_SPRITE =
-            Identifier.withDefaultNamespace("container/creative_inventory/scroller");
+    private static final Identifier SCROLLER_BACKGROUND =
+            Identifier.withDefaultNamespace("widget/scroller_background");
+    private static final Identifier SCROLLER =
+            Identifier.withDefaultNamespace("widget/scroller");
 
     private static final int GRID_X = 8;
     private static final int GRID_Y = 18;
     private static final int CELL = 18;
-    private static final int SEARCH_FIELD_X = 62;
-    private static final int SEARCH_FIELD_Y = 4;
-    private static final int SEARCH_FIELD_WIDTH = 86;
-    private static final int SEARCH_FIELD_HEIGHT = 12;
+    private static final int SEARCH_X = 7;
+    private static final int SEARCH_Y = 5;
+    private static final int SEARCH_HEIGHT = 10;
+    private static final int SEARCH_MIN_WIDTH = 10;
+    private static final int SEARCH_MAX_WIDTH = ControllerListMenu.IMAGE_WIDTH - 31 - 3 - SEARCH_X;
+    private static final int SEARCH_ANIMATION_MS = 200;
+    private static final int SEARCH_BACKGROUND = 0xFF777777;
+    private static final int SEARCH_TEXT = 0xFFBBBBBB;
+    private static final String MAGNIFYING_GLASS = "\uD83D\uDD0D";
+    private static final int SORT_BUTTON_X = ControllerListMenu.IMAGE_WIDTH - 31;
+    private static final int SORT_BUTTON_Y = 4;
     private static final int SCROLL_BAR_X = 169;
-    private static final int SCROLL_BAR_Y = 18;
-    private static final int SCROLLER_HEIGHT = 15;
+    private static final int SCROLL_BAR_Y = 17;
+    private static final int SCROLL_BAR_WIDTH = 6;
+    private static final int SCROLLER_MIN_HEIGHT = 32;
 
     private EditBox searchBox;
+    private int searchBoxWidth = SEARCH_MIN_WIDTH;
+    private int searchTargetWidth = SEARCH_MIN_WIDTH;
+    private int searchAnimationFrom = SEARCH_MIN_WIDTH;
+    private long searchAnimationStart;
     private ControllerListSortButton sortTypeButton;
     private ControllerListSortButton sortDirectionButton;
     private int scrollOffset;
@@ -68,21 +79,19 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     @Override
     protected void init() {
         super.init();
-        // バニラのクリエイティブ検索と同じく、欄の絵の上に枠なしで置く（文字位置は欄の左上から +3,+2）。
-        searchBox = new EditBox(font, leftPos + SEARCH_FIELD_X + 3, topPos + SEARCH_FIELD_Y + 2, 80, 9, Component.empty());
+        searchBox = new EditBox(font, leftPos + SEARCH_X + 1, topPos + SEARCH_Y + 1, SEARCH_MIN_WIDTH - 6, SEARCH_HEIGHT, Component.empty());
         searchBox.setBordered(false);
-        searchBox.setTextColor(0xFFFFFFFF);
+        searchBox.setTextColor(SEARCH_TEXT);
         searchBox.setMaxLength(100);
         searchBox.setResponder(text -> scrollOffset = 0);
         addRenderableWidget(searchBox);
-        searchBox.setFocused(true);
 
-        sortTypeButton = new ControllerListSortButton(leftPos + 151, topPos + 5, () -> {
+        sortTypeButton = new ControllerListSortButton(leftPos + SORT_BUTTON_X, topPos + SORT_BUTTON_Y, () -> {
             ControllerListPrefs.cycleSortType();
             scrollOffset = 0;
             refreshSortButtons();
         });
-        sortDirectionButton = new ControllerListSortButton(leftPos + 163, topPos + 5, () -> {
+        sortDirectionButton = new ControllerListSortButton(leftPos + SORT_BUTTON_X + 12, topPos + SORT_BUTTON_Y, () -> {
             ControllerListPrefs.toggleDirection();
             scrollOffset = 0;
             refreshSortButtons();
@@ -117,7 +126,7 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         sortTypeButton.setTooltip(Tooltip.create(typeTooltip));
 
         boolean ascending = ControllerListPrefs.ascending();
-        sortDirectionButton.setGlyph(ascending ? 3 : 1, 1);
+        sortDirectionButton.setGlyph(ascending ? 0 : 1, ascending ? 0 : 1);
         sortDirectionButton.setTooltip(Tooltip.create(Component.translatable(ascending
                 ? "gui.sophisticatedextras.controller_list.sort.ascending"
                 : "gui.sophisticatedextras.controller_list.sort.descending")));
@@ -175,20 +184,48 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         return scrollOffset;
     }
 
+    private boolean hasScrollBar(int totalEntries) {
+        return totalEntries > menu.rows() * ControllerListMenu.COLUMNS;
+    }
+
+    private int scrollThumbHeight(int totalEntries) {
+        int trackHeight = menu.rows() * CELL;
+        int visible = menu.rows() * ControllerListMenu.COLUMNS;
+        return Math.min(trackHeight, Math.max(SCROLLER_MIN_HEIGHT, trackHeight * visible / Math.max(visible, totalEntries)));
+    }
+
+    private void updateSearchBoxLayout() {
+        int target = searchBox.isFocused() || !searchBox.getValue().isEmpty() ? SEARCH_MAX_WIDTH : SEARCH_MIN_WIDTH;
+        long now = System.currentTimeMillis();
+        if (target != searchTargetWidth) {
+            searchAnimationFrom = searchBoxWidth;
+            searchTargetWidth = target;
+            searchAnimationStart = now;
+        }
+        if (searchBoxWidth != target) {
+            float progress = Math.min(1.0f, (now - searchAnimationStart) / (float) SEARCH_ANIMATION_MS);
+            float eased = progress < 0.5f
+                    ? 4.0f * progress * progress * progress
+                    : 1.0f - (float) Math.pow(-2.0f * progress + 2.0f, 3.0f) / 2.0f;
+            searchBoxWidth = searchAnimationFrom + Math.round((target - searchAnimationFrom) * eased);
+        }
+        searchBox.setTextColor(searchBox.isFocused() ? 0xFFFFFFFF : SEARCH_TEXT);
+        int x = leftPos + SEARCH_X + (SEARCH_MAX_WIDTH - searchBoxWidth);
+        searchBox.setX(x + 1);
+        searchBox.setY(topPos + SEARCH_Y + 1);
+        searchBox.setWidth(Math.max(1, searchBoxWidth - 6));
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        updateSearchBoxLayout();
         renderStorageBackground(graphics, leftPos, topPos, ControllerListMenu.IMAGE_WIDTH, imageHeight - 114);
-        renderSearchField(graphics);
-        // 升は本体の slots_background から (7,17) に敷く。
-        int visibleCells = menu.rows() * ControllerListMenu.COLUMNS;
-        for (int i = 0; i < visibleCells; i++) {
-            int col = i % ControllerListMenu.COLUMNS;
-            int row = i / ControllerListMenu.COLUMNS;
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SLOTS_BACKGROUND, leftPos + 7 + col * CELL, topPos + 17 + row * CELL, 0, 0, CELL, CELL, 256, 256);
-        }
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SLOTS_BACKGROUND,
+                leftPos + 7, topPos + 17, 0, 0, ControllerListMenu.COLUMNS * CELL, menu.rows() * CELL, 256, 256);
 
         List<ControllerListEntry> entries = displayEntries();
         int offset = clampScroll(entries);
+        int visibleCells = menu.rows() * ControllerListMenu.COLUMNS;
         for (int i = 0; i < visibleCells; i++) {
             int index = offset + i;
             if (index >= entries.size()) {
@@ -200,24 +237,13 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
             int x = leftPos + GRID_X + col * CELL;
             int y = topPos + GRID_Y + row * CELL;
             ItemStack display = entry.template().copy();
-            display.setCount(1);
+            display.setCount((int) Math.min(entry.count(), Integer.MAX_VALUE));
+            String countText = entry.count() >= 1000 ? formatCount(entry.count()) : null;
             graphics.item(display, x + 1, y + 1);
-        }
-        // 個数は全部のアイテムを描いた後にまとめて描く（右隣のアイテムに上書きされないように）。
-        for (int i = 0; i < visibleCells; i++) {
-            int index = offset + i;
-            if (index >= entries.size()) {
-                break;
-            }
-            ControllerListEntry entry = entries.get(index);
-            if (entry.count() > 1) {
-                int col = i % ControllerListMenu.COLUMNS;
-                int row = i / ControllerListMenu.COLUMNS;
-                drawScaledCount(graphics, formatCount(entry.count()),
-                        leftPos + GRID_X + col * CELL, topPos + GRID_Y + row * CELL);
-            }
+            graphics.itemDecorations(font, display, x + 1, y + 1, countText);
         }
         renderScrollbar(graphics, entries.size());
+        renderSearchField(graphics);
     }
 
     /** 本体の StorageGuiHelper と同じ3分割で背景を縦に伸ばす。 */
@@ -231,43 +257,35 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         }
         int bottomY = y + 17 + half + middle;
         int bottomTop = 256 - (97 + half);
-        // 本体の StorageGuiHelper と同じ3分割。wider の絵の下の板は左右3px内側にあり、本体と同じ見た目になる。
         graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACKGROUND, x, bottomY, 0, bottomTop, width, 256 - bottomTop, 256, 256);
     }
 
-    /** バニラのクリエイティブ検索タブの欄の絵 (80,4) の90x12を、端を保ったまま幅86へ伸ばす。 */
+    /** 本体の SearchBox と同じ見た目: 灰色の帯に虫眼鏡だけを畳んで置く。 */
     private void renderSearchField(GuiGraphicsExtractor graphics) {
-        int x = leftPos + SEARCH_FIELD_X;
-        int y = topPos + SEARCH_FIELD_Y;
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, x, y, 80, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
-        for (int i = 2; i < SEARCH_FIELD_WIDTH - 2; i++) {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, x + i, y, 90, 4, 1, SEARCH_FIELD_HEIGHT, 256, 256);
+        int x = leftPos + SEARCH_X + (SEARCH_MAX_WIDTH - searchBoxWidth);
+        int y = topPos + SEARCH_Y;
+        graphics.fill(x, y, x + searchBoxWidth, y + SEARCH_HEIGHT, SEARCH_BACKGROUND);
+        if (searchBox.getValue().isEmpty() && !searchBox.isFocused()) {
+            graphics.centeredText(font, MAGNIFYING_GLASS,
+                    searchBox.getX() + searchBox.getWidth() / 2 + 2, searchBox.getY(), SEARCH_TEXT);
         }
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, x + SEARCH_FIELD_WIDTH - 2, y, 168, 4, 2, SEARCH_FIELD_HEIGHT, 256, 256);
     }
 
     private void renderScrollbar(GuiGraphicsExtractor graphics, int totalEntries) {
+        if (!hasScrollBar(totalEntries)) {
+            return;
+        }
         int trackX = leftPos + SCROLL_BAR_X;
         int trackY = topPos + SCROLL_BAR_Y;
-        int trackHeight = menu.rows() * CELL - 2;
-        // バニラの検索タブの溝を縦に伸ばす。中段は溝の中の1行を繰り返す
-        // （溝の絵より下の行まで伸ばすと、タブ画像の別の絵が溝の下半分に漏れる）。
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, trackX, trackY, 175, 17, 12, 2, 256, 256);
-        if (trackHeight > 4) {
-            for (int i = 0; i < trackHeight - 4; i++) {
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, trackX, trackY + 2 + i, 175, 57, 12, 1, 256, 256);
-            }
-        }
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SEARCH_TAB, trackX, trackY + trackHeight - 2, 175, 127, 12, 2, 256, 256);
-
-        int visible = menu.rows() * ControllerListMenu.COLUMNS;
-        int thumbHeight = totalEntries <= visible ? trackHeight
-                : Math.max(SCROLLER_HEIGHT, trackHeight * visible / totalEntries);
-        int maxScroll = Math.max(1, totalEntries - visible);
-        int thumbOffset = totalEntries <= visible ? 0
-                : (trackHeight - thumbHeight) * scrollOffset / maxScroll;
+        int trackHeight = menu.rows() * CELL;
+        int thumbHeight = scrollThumbHeight(totalEntries);
+        int maxScroll = maxScroll(displayEntries());
+        int thumbOffset = maxScroll <= 0 ? 0
+                : (trackHeight - thumbHeight) * Math.min(scrollOffset, maxScroll) / maxScroll;
         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
-                SCROLLER_SPRITE, trackX, trackY + 1 + thumbOffset, 12, SCROLLER_HEIGHT);
+                SCROLLER_BACKGROUND, trackX, trackY, SCROLL_BAR_WIDTH, trackHeight);
+        graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                SCROLLER, trackX, trackY + thumbOffset, SCROLL_BAR_WIDTH, thumbHeight);
     }
 
     private static String formatCount(long count) {
@@ -285,16 +303,13 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
     }
 
-    private void drawScaledCount(GuiGraphicsExtractor graphics, String text, int cellX, int cellY) {
-        graphics.pose().pushMatrix();
-        float scale = 0.5f;
-        int textWidth = font.width(text);
-        float drawX = cellX + 17 - textWidth * scale;
-        float drawY = cellY + 17 - 9 * scale;
-        graphics.pose().translate(drawX, drawY);
-        graphics.pose().scale(scale, scale);
-        graphics.text(font, text, 0, 0, 0xFFFFFFFF, true);
-        graphics.pose().popMatrix();
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        int searchLeft = leftPos + SEARCH_X + (SEARCH_MAX_WIDTH - searchBoxWidth);
+        if (searchLeft >= leftPos + titleLabelX + font.width(title) + 4) {
+            graphics.text(font, title, titleLabelX, titleLabelY, 0xFF404040);
+        }
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040);
     }
 
     @Override
@@ -344,6 +359,12 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (button == 0 && isOverSearchField(mouseX, mouseY)) {
+            searchBox.setFocused(true);
+            setFocused(searchBox);
+            super.mouseClicked(event, doubleClick);
+            return true;
+        }
         int gridIndex = hoveredGridIndex(mouseX, mouseY);
         if (gridIndex >= 0 && (button == 0 || button == 1)) {
             List<ControllerListEntry> entries = displayEntries();
@@ -365,21 +386,24 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
                 return true;
             }
         }
-        // スクロールバーの溝をクリックしたら、そこへつまみを寄せる。
         double sx = mouseX - leftPos - SCROLL_BAR_X;
         double sy = mouseY - topPos - SCROLL_BAR_Y;
-        int trackHeight = menu.rows() * CELL - 2;
-        if (sx >= 0 && sx < 12 && sy >= 0 && sy < trackHeight && button == 0) {
+        int trackHeight = menu.rows() * CELL;
+        if (hasScrollBar(displayEntries().size()) && sx >= 0 && sx < SCROLL_BAR_WIDTH && sy >= 0 && sy < trackHeight && button == 0) {
             draggingScroll = true;
             scrollToMouseY(sy);
             return true;
         }
         boolean handled = super.mouseClicked(event, doubleClick);
-        // 持ち物スロットを触った後も、検索欄へすぐ打てるようにする。
         if (searchBox != null && isOverPlayerSlots(mouseX, mouseY)) {
             searchBox.setFocused(true);
         }
         return handled;
+    }
+
+    private boolean isOverSearchField(double mouseX, double mouseY) {
+        return mouseX >= leftPos + SEARCH_X && mouseX < leftPos + SEARCH_X + SEARCH_MAX_WIDTH
+                && mouseY >= topPos + SEARCH_Y && mouseY < topPos + SEARCH_Y + SEARCH_HEIGHT;
     }
 
     private boolean isOverPlayerSlots(double mouseX, double mouseY) {
@@ -391,14 +415,13 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
 
     private void scrollToMouseY(double relativeY) {
         List<ControllerListEntry> entries = displayEntries();
-        int visible = menu.rows() * ControllerListMenu.COLUMNS;
         int maxScroll = maxScroll(entries);
         if (maxScroll <= 0) {
             scrollOffset = 0;
             return;
         }
-        int trackHeight = menu.rows() * CELL - 2;
-        int thumbHeight = Math.max(SCROLLER_HEIGHT, trackHeight * visible / Math.max(visible, entries.size()));
+        int trackHeight = menu.rows() * CELL;
+        int thumbHeight = scrollThumbHeight(entries.size());
         int thumbTop = (int) Math.max(0, Math.min(trackHeight - thumbHeight, relativeY - thumbHeight / 2.0));
         scrollOffset = thumbTop * maxScroll / Math.max(1, trackHeight - thumbHeight);
         clampScroll(entries);
