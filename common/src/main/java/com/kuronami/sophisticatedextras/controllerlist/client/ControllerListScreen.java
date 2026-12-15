@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -184,11 +185,12 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     }
 
     private int maxScroll(List<ControllerListEntry> entries) {
-        return Math.max(0, entries.size() - menu.rows() * ControllerListMenu.COLUMNS);
+        return Math.max(0, (entries.size() + ControllerListMenu.COLUMNS - 1) / ControllerListMenu.COLUMNS - menu.rows())
+                * ControllerListMenu.COLUMNS;
     }
 
     private int clampScroll(List<ControllerListEntry> entries) {
-        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll(entries)));
+        scrollOffset = Mth.clamp((scrollOffset / ControllerListMenu.COLUMNS) * ControllerListMenu.COLUMNS, 0, maxScroll(entries));
         return scrollOffset;
     }
 
@@ -358,6 +360,12 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     }
 
     @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
+        int effectiveWidth = this.imageWidth + (hasScrollBar(displayEntries().size()) ? WIDE_EXTRA : 0);
+        return mouseX < guiLeft || mouseY < guiTop || mouseX >= guiLeft + effectiveWidth || mouseY >= guiTop + this.imageHeight;
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && isOverSearchField(mouseX, mouseY)) {
             searchBox.setFocused(true);
@@ -422,7 +430,10 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
         int trackHeight = menu.rows() * CELL;
         int thumbHeight = scrollThumbHeight(entries.size());
         int thumbTop = (int) Math.max(0, Math.min(trackHeight - thumbHeight, relativeY - thumbHeight / 2.0));
-        scrollOffset = thumbTop * maxScroll / Math.max(1, trackHeight - thumbHeight);
+        double ratio = thumbTop / (double) Math.max(1, trackHeight - thumbHeight);
+        int maxRows = maxScroll / ControllerListMenu.COLUMNS;
+        int row = (int) Math.round(ratio * maxRows);
+        scrollOffset = Mth.clamp(row * ControllerListMenu.COLUMNS, 0, maxScroll);
         clampScroll(entries);
     }
 
@@ -447,7 +458,7 @@ public class ControllerListScreen extends net.minecraft.client.gui.screens.inven
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         List<ControllerListEntry> entries = displayEntries();
-        int delta = scrollY > 0 ? -3 : 3;
+        int delta = scrollY > 0 ? -ControllerListMenu.COLUMNS : ControllerListMenu.COLUMNS;
         scrollOffset = Math.max(0, Math.min(maxScroll(entries), scrollOffset + delta));
         return true;
     }

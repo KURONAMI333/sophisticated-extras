@@ -1,0 +1,1 @@
+Auto front displays, a combined item list for the controller, a compost upgrade and per-upgrade magnet and filter settings for Sophisticated Storage.

@@ -65,12 +65,49 @@ public class AutoDisplaySavedData extends SavedData {
         ).apply(instance, StoredEntry::new));
     }
 
+    /** 自動ラベル表示をオフにした箱1つ分の記録。位置と中身 UUID を持つ。 */
+    private record StoredDisabledEntry(BlockPos pos, UUID contentsId) {
+
+        private static final Codec<StoredDisabledEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BlockPos.CODEC.fieldOf("Pos").forGetter(StoredDisabledEntry::pos),
+                UUIDUtil.CODEC.fieldOf("Contents").forGetter(StoredDisabledEntry::contentsId)
+        ).apply(instance, StoredDisabledEntry::new));
+    }
+
     /** 保存の根は CompoundTag でなければならないため、一覧をレコードで包む。 */
-    private record StoredData(java.util.List<StoredEntry> entries) {
+    private record StoredData(java.util.List<StoredEntry> entries,
+                              java.util.List<StoredDisabledEntry> disabledEntries) {
 
         private static final Codec<StoredData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                StoredEntry.CODEC.listOf().fieldOf("Entries").forGetter(StoredData::entries)
+                StoredEntry.CODEC.listOf().fieldOf("Entries").forGetter(StoredData::entries),
+                StoredDisabledEntry.CODEC.listOf().fieldOf("DisabledEntries").forGetter(StoredData::disabledEntries)
         ).apply(instance, StoredData::new));
+    }
+
+    /**
+     * 自動ラベル表示のオフ記録が入る前の現行形 {@code {Entries:[...]}}。読み込み専用。
+     * この形で書かれたワールドを新しい形で読むと parse が失敗するため fallback に持つ。
+     * {@code DisabledEntries} キーがあるデータでは失敗する。キーがあれば現行形ではなく
+     * 1.21.1 の旧形であり、黙ってオフ記録を捨てると旧形の読み込みへ進めなくなるため。
+     */
+    private record StoredDataWithoutDisabled(java.util.List<StoredEntry> entries) {
+
+        private static final Codec<StoredDataWithoutDisabled> RECORD_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                StoredEntry.CODEC.listOf().fieldOf("Entries").forGetter(StoredDataWithoutDisabled::entries)
+        ).apply(instance, StoredDataWithoutDisabled::new));
+
+        private static final Codec<StoredDataWithoutDisabled> CODEC = Codec.of(
+                RECORD_CODEC,
+                new Decoder<StoredDataWithoutDisabled>() {
+                    @Override
+                    public <T> DataResult<Pair<StoredDataWithoutDisabled, T>> decode(
+                            com.mojang.serialization.DynamicOps<T> ops, T input) {
+                        if (input instanceof CompoundTag tag && tag.contains("DisabledEntries")) {
+                            return DataResult.error(() -> "DisabledEntries present: not the without-disabled format");
+                        }
+                        return RECORD_CODEC.decode(ops, input);
+                    }
+                });
     }
 
     /**
@@ -80,7 +117,10 @@ public class AutoDisplaySavedData extends SavedData {
     private record LegacyEntry(long pos, UUID contentsId, List<Integer> slots) {
     }
 
-    private record LegacyData(List<LegacyEntry> entries) {
+    private record LegacyDisabledEntry(long pos, UUID contentsId) {
+    }
+
+    private record LegacyData(List<LegacyEntry> entries, List<LegacyDisabledEntry> disabledEntries) {
 
         private static final Codec<LegacyData> CODEC = Codec.of(
                 new Encoder<LegacyData>() {
@@ -131,22 +171,55 @@ public class AutoDisplaySavedData extends SavedData {
                 }
                 parsed.add(new LegacyEntry(pos.get(), UUIDUtil.uuidFromIntArray(contents.get()), slots));
             }
-            return new LegacyData(parsed);
+            List<LegacyDisabledEntry> parsedDisabled = new java.util.ArrayList<>();
+            java.util.Optional<ListTag> disabledEntries = tag.getList("DisabledEntries");
+            if (disabledEntries.isPresent()) {
+                ListTag disabledList = disabledEntries.get();
+                for (int i = 0; i < disabledList.size(); i++) {
+                    java.util.Optional<CompoundTag> entryTag = disabledList.getCompound(i);
+                    if (entryTag.isEmpty()) {
+                        continue;
+                    }
+                    CompoundTag entry = entryTag.get();
+                    java.util.Optional<Long> pos = entry.getLong("Pos");
+                    java.util.Optional<int[]> contents = entry.getIntArray("Contents");
+                    if (pos.isEmpty() || contents.isEmpty() || contents.get().length != 4) {
+                        continue;
+                    }
+                    parsedDisabled.add(new LegacyDisabledEntry(pos.get(),
+                            UUIDUtil.uuidFromIntArray(contents.get())));
+                }
+            }
+            return new LegacyData(parsed, parsedDisabled);
         }
     }
 
-    private static final Codec<AutoDisplaySavedData> CURRENT_CODEC =
+    private static final Codec<AutoDisplaySavedData> CURRENT_CODEC = Codec.withAlternative(
             StoredData.CODEC.xmap(
                     stored -> {
                         AutoDisplaySavedData data = new AutoDisplaySavedData();
                         for (StoredEntry entry : stored.entries()) {
                             data.entries.put(entry.pos(), entry.entry());
                         }
+                        for (StoredDisabledEntry entry : stored.disabledEntries()) {
+                            data.disabledEntries.put(entry.pos(), entry.contentsId());
+                        }
                         return data;
                     },
                     data -> new StoredData(data.entries.entrySet().stream()
                             .map(entry -> new StoredEntry(entry.getKey(), entry.getValue()))
-                            .toList()));
+                            .toList(),
+                            data.disabledEntries.entrySet().stream()
+                            .map(entry -> new StoredDisabledEntry(entry.getKey(), entry.getValue()))
+                            .toList())),
+            StoredDataWithoutDisabled.CODEC,
+            stored -> {
+                AutoDisplaySavedData data = new AutoDisplaySavedData();
+                for (StoredEntry entry : stored.entries()) {
+                    data.entries.put(entry.pos(), entry.entry());
+                }
+                return data;
+            });
 
     /** 現行形を書き、読み込みは現行形が失敗した時に 1.21.1 の旧形へ fallback する。 */
     public static final Codec<AutoDisplaySavedData> CODEC = Codec.withAlternative(
@@ -157,6 +230,9 @@ public class AutoDisplaySavedData extends SavedData {
                 for (LegacyEntry entry : legacy.entries()) {
                     data.entries.put(BlockPos.of(entry.pos()), new Entry(entry.contentsId(), entry.slots()));
                 }
+                for (LegacyDisabledEntry entry : legacy.disabledEntries()) {
+                    data.disabledEntries.put(BlockPos.of(entry.pos()), entry.contentsId());
+                }
                 return data;
             });
 
@@ -164,6 +240,9 @@ public class AutoDisplaySavedData extends SavedData {
             new SavedDataType<>(DATA_ID, AutoDisplaySavedData::new, CODEC, null);
 
     private final Map<BlockPos, Entry> entries = new HashMap<>();
+
+    /** 自動ラベル表示をオフにした箱の記録。箱を置き換えた時に前の記録を引き継がないよう中身 UUID を持つ。 */
+    private final Map<BlockPos, UUID> disabledEntries = new HashMap<>();
 
     public AutoDisplaySavedData() {
     }
@@ -190,6 +269,40 @@ public class AutoDisplaySavedData extends SavedData {
     /** 記録のある位置の一覧（写し）。壊した箱の記録を掃除する時に使う。 */
     public java.util.Set<BlockPos> positions() {
         return java.util.Set.copyOf(entries.keySet());
+    }
+
+    /** 自動ラベル表示をオフにした箱の位置の一覧（写し）。壊した箱の記録を掃除する時に使う。 */
+    public java.util.Set<BlockPos> disabledPositions() {
+        return java.util.Set.copyOf(disabledEntries.keySet());
+    }
+
+    /** 自動ラベル表示をオフにした記録があるか。中身 UUID が一致する時だけオフとして扱う。 */
+    public boolean isDisabled(BlockPos pos, UUID contentsId) {
+        return contentsId != null && contentsId.equals(disabledEntries.get(pos));
+    }
+
+    public void setDisabled(BlockPos pos, UUID contentsId, boolean disabled) {
+        boolean changed = false;
+        if (disabled) {
+            if (!contentsId.equals(disabledEntries.get(pos))) {
+                disabledEntries.put(pos.immutable(), contentsId);
+                changed = true;
+            }
+            if (entries.remove(pos) != null) {
+                changed = true;
+            }
+        } else if (disabledEntries.remove(pos) != null) {
+            changed = true;
+        }
+        if (changed) {
+            setDirty();
+        }
+    }
+
+    public void removeDisabled(BlockPos pos) {
+        if (disabledEntries.remove(pos) != null) {
+            setDirty();
+        }
     }
 
     /** Codec 経由の NBT への出し入れ（テストの往復確認用）。 */

@@ -21,6 +21,7 @@ import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -136,6 +137,100 @@ public class AutoDisplayGameTests {
         }
         if (AutoDisplaySavedData.get(helper.getLevel()).get(storage.getBlockPos()) == null) {
             helper.fail("the returned slot should be recorded as auto-managed", POS);
+        }
+        helper.succeed();
+    }
+
+    /** (g) 自動ラベル表示をオフにした箱は表示が消え、中身が変わってもオンに戻らない。 */
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void disabledChestStaysOffWhenItemsChange(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StorageBlockEntity storage = place(helper, ModBlocks.CHEST.get());
+        put(storage, 0, Items.STONE, 40);
+        put(storage, 1, Items.DIRT, 5);
+        flush();
+        if (!DISPLAY.displaySlots(storage).equals(List.of(0))) {
+            helper.fail("setup: stone should be shown first, got " + DISPLAY.displaySlots(storage), POS);
+        }
+
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, true);
+
+        if (!DISPLAY.displaySlots(storage).isEmpty()) {
+            helper.fail("disabling must clear the automatic selection, got " + DISPLAY.displaySlots(storage), POS);
+        }
+        if (!AutoDisplayFeature.isAutoDisplayDisabled(level, storage)) {
+            helper.fail("the chest must report auto display as disabled", POS);
+        }
+        if (AutoDisplaySavedData.get(level).get(storage.getBlockPos()) != null) {
+            helper.fail("disabling must drop the automatic entry", POS);
+        }
+
+        put(storage, 1, Items.DIRT, 50);
+        flush();
+
+        if (!DISPLAY.displaySlots(storage).isEmpty()) {
+            helper.fail("a disabled chest must stay off when items change, got " + DISPLAY.displaySlots(storage), POS);
+        }
+        if (!AutoDisplayFeature.isAutoDisplayDisabled(level, storage)) {
+            helper.fail("the chest must still report auto display as disabled", POS);
+        }
+        helper.succeed();
+    }
+
+    /** (h) オンに戻すと、その場で一番多いアイテムのスロットが選ばれる。 */
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void reenablingRestoresMostAbundantItem(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StorageBlockEntity storage = place(helper, ModBlocks.CHEST.get());
+        put(storage, 0, Items.STONE, 40);
+        put(storage, 1, Items.DIRT, 5);
+        flush();
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, true);
+        put(storage, 1, Items.DIRT, 50);
+        flush();
+
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, false);
+
+        if (AutoDisplayFeature.isAutoDisplayDisabled(level, storage)) {
+            helper.fail("re-enabling must clear the disabled record", POS);
+        }
+        if (!DISPLAY.displaySlots(storage).equals(List.of(1))) {
+            helper.fail("dirt (55) should be selected again, got " + DISPLAY.displaySlots(storage), POS);
+        }
+        if (AutoDisplaySavedData.get(level).get(storage.getBlockPos()) == null) {
+            helper.fail("the restored selection should be recorded as auto-managed", POS);
+        }
+        helper.succeed();
+    }
+
+    /** (i) 同じ位置に置いた別の箱は、前の箱のオフを引き継がない。 */
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void replacementChestDoesNotInheritDisabledState(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StorageBlockEntity storage = place(helper, ModBlocks.CHEST.get());
+        put(storage, 0, Items.STONE, 40);
+        flush();
+        Optional<UUID> firstContentsId = DISPLAY.contentsId(storage);
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, true);
+
+        helper.setBlock(POS, net.minecraft.world.level.block.Blocks.AIR);
+        StorageBlockEntity replacement = place(helper, ModBlocks.CHEST.get());
+        put(replacement, 0, Items.STONE, 40);
+
+        if (DISPLAY.contentsId(replacement).equals(firstContentsId)) {
+            helper.fail("a replacement chest must have its own contents id", POS);
+        }
+        if (AutoDisplayFeature.isAutoDisplayDisabled(level, replacement)) {
+            helper.fail("a replacement chest must not inherit the disabled state", POS);
+        }
+
+        flush();
+
+        if (!DISPLAY.displaySlots(replacement).equals(List.of(0))) {
+            helper.fail("auto display should work on the replacement chest, got " + DISPLAY.displaySlots(replacement), POS);
         }
         helper.succeed();
     }

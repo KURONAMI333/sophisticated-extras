@@ -17,5 +17,7 @@
   "gui.sophisticatedextras.controller_list.sort.mod": "MOD",
   "gui.sophisticatedextras.controller_list.sort.ascending": "昇順",
   "gui.sophisticatedextras.controller_list.sort.descending": "降順",
-  "upgrade_group.sophisticatedextras.compost": "堆肥アップグレード"
+  "upgrade_group.sophisticatedextras.compost": "堆肥アップグレード",
+  "gui.sophisticatedextras.item_display.auto_on": "自動ラベル表示: オン",
+  "gui.sophisticatedextras.item_display.auto_off": "自動ラベル表示: オフ"
 }

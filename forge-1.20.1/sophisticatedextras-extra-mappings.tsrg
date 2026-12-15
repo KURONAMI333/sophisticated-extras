@@ -13,3 +13,8 @@ net/p3pp3rf1y/sophisticatedstorage/block/StorageBlockEntity net/p3pp3rf1y/sophis
 net/p3pp3rf1y/sophisticatedstorage/block/ChestBlock net/p3pp3rf1y/sophisticatedstorage/block/ChestBlock
 	getStateForPlacement (Lnet/minecraft/world/item/context/BlockPlaceContext;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/material/FluidState;IILnet/minecraft/world/level/block/state/properties/WoodType;ZZ)Lnet/minecraft/world/level/block/state/BlockState; getStateForPlacement
 	candidatePartnerFacing (Lnet/minecraft/world/item/context/BlockPlaceContext;Lnet/minecraft/core/Direction;IILnet/minecraft/world/level/block/state/properties/WoodType;Z)Lnet/minecraft/core/Direction; candidatePartnerFacing
+net/p3pp3rf1y/sophisticatedcore/settings/itemdisplay/ItemDisplaySettingsContainer net/p3pp3rf1y/sophisticatedcore/settings/itemdisplay/ItemDisplaySettingsContainer
+	handleMessage (Lnet/minecraft/nbt/CompoundTag;)V handleMessage
+net/p3pp3rf1y/sophisticatedcore/common/gui/SettingsContainerMenu net/p3pp3rf1y/sophisticatedcore/common/gui/SettingsContainerMenu
+	broadcastChanges ()V m_38946_
+	sendAllDataToRemote ()V m_150429_

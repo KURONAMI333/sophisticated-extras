@@ -17,6 +17,7 @@ import net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity;
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -129,6 +130,94 @@ public class AutoDisplayGameTests {
         helper.succeed();
     }
 
+    /** (g) 自動ラベル表示をオフにした箱は表示が消え、中身が変わってもオンに戻らない。 */
+    public static void disabledChestStaysOffWhenItemsChange(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StorageBlockEntity storage = place(helper, ModBlocks.CHEST.get());
+        put(storage, 0, Items.STONE, 40);
+        put(storage, 1, Items.DIRT, 5);
+        flush();
+        if (!DISPLAY.displaySlots(storage).equals(List.of(0))) {
+            fail(helper, "setup: stone should be shown first, got " + DISPLAY.displaySlots(storage), POS);
+        }
+
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, true);
+
+        if (!DISPLAY.displaySlots(storage).isEmpty()) {
+            fail(helper, "disabling must clear the automatic selection, got " + DISPLAY.displaySlots(storage), POS);
+        }
+        if (!AutoDisplayFeature.isAutoDisplayDisabled(level, storage)) {
+            fail(helper, "the chest must report auto display as disabled", POS);
+        }
+        if (AutoDisplaySavedData.get(level).get(storage.getBlockPos()) != null) {
+            fail(helper, "disabling must drop the automatic entry", POS);
+        }
+
+        put(storage, 1, Items.DIRT, 50);
+        flush();
+
+        if (!DISPLAY.displaySlots(storage).isEmpty()) {
+            fail(helper, "a disabled chest must stay off when items change, got " + DISPLAY.displaySlots(storage), POS);
+        }
+        if (!AutoDisplayFeature.isAutoDisplayDisabled(level, storage)) {
+            fail(helper, "the chest must still report auto display as disabled", POS);
+        }
+        helper.succeed();
+    }
+
+    /** (h) オンに戻すと、その場で一番多いアイテムのスロットが選ばれる。 */
+    public static void reenablingRestoresMostAbundantItem(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StorageBlockEntity storage = place(helper, ModBlocks.CHEST.get());
+        put(storage, 0, Items.STONE, 40);
+        put(storage, 1, Items.DIRT, 5);
+        flush();
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, true);
+        put(storage, 1, Items.DIRT, 50);
+        flush();
+
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, false);
+
+        if (AutoDisplayFeature.isAutoDisplayDisabled(level, storage)) {
+            fail(helper, "re-enabling must clear the disabled record", POS);
+        }
+        if (!DISPLAY.displaySlots(storage).equals(List.of(1))) {
+            fail(helper, "dirt (55) should be selected again, got " + DISPLAY.displaySlots(storage), POS);
+        }
+        if (AutoDisplaySavedData.get(level).get(storage.getBlockPos()) == null) {
+            fail(helper, "the restored selection should be recorded as auto-managed", POS);
+        }
+        helper.succeed();
+    }
+
+    /** (i) 同じ位置に置いた別の箱は、前の箱のオフを引き継がない。 */
+    public static void replacementChestDoesNotInheritDisabledState(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StorageBlockEntity storage = place(helper, ModBlocks.CHEST.get());
+        put(storage, 0, Items.STONE, 40);
+        flush();
+        Optional<UUID> firstContentsId = DISPLAY.contentsId(storage);
+        AutoDisplayFeature.setAutoDisplayDisabled(level, storage, true);
+
+        helper.setBlock(POS, net.minecraft.world.level.block.Blocks.AIR);
+        StorageBlockEntity replacement = place(helper, ModBlocks.CHEST.get());
+        put(replacement, 0, Items.STONE, 40);
+
+        if (DISPLAY.contentsId(replacement).equals(firstContentsId)) {
+            fail(helper, "a replacement chest must have its own contents id", POS);
+        }
+        if (AutoDisplayFeature.isAutoDisplayDisabled(level, replacement)) {
+            fail(helper, "a replacement chest must not inherit the disabled state", POS);
+        }
+
+        flush();
+
+        if (!DISPLAY.displaySlots(replacement).equals(List.of(0))) {
+            fail(helper, "auto display should work on the replacement chest, got " + DISPLAY.displaySlots(replacement), POS);
+        }
+        helper.succeed();
+    }
+
     /** (d) SavedData の save→load 往復で、自動（記録あり）と手動（記録なし）の区別が保たれる。 */
     public static void savedDataRoundTripKeepsAutoAndManualDistinct(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -171,6 +260,30 @@ public class AutoDisplayGameTests {
             fail(helper, "legacy auto-display entry disappeared on load", POS);
         } else if (!entry.contentsId().equals(contentsId) || !entry.lastAutoSlots().equals(List.of(2, 5))) {
             fail(helper, "legacy auto-display entry changed on load: " + entry, POS);
+        }
+        helper.succeed();
+    }
+
+    /** (j) 1.21.1 の形で Entries が空でも DisabledEntries が復元される（黙殺されない）。 */
+    public static void legacySavedDataWithEmptyEntriesRestoresDisabled(GameTestHelper helper) {
+        UUID contentsId = UUID.randomUUID();
+        BlockPos pos = new BlockPos(3, 64, -7);
+        net.minecraft.nbt.CompoundTag disabledEntryTag = new net.minecraft.nbt.CompoundTag();
+        disabledEntryTag.putLong("Pos", pos.asLong());
+        disabledEntryTag.putIntArray("Contents", net.minecraft.core.UUIDUtil.uuidToIntArray(contentsId));
+        net.minecraft.nbt.ListTag disabledEntries = new net.minecraft.nbt.ListTag();
+        disabledEntries.add(disabledEntryTag);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("Entries", new net.minecraft.nbt.ListTag());
+        tag.put("DisabledEntries", disabledEntries);
+
+        AutoDisplaySavedData loaded = AutoDisplaySavedData.loadFromTag(tag);
+        if (loaded.get(pos) != null) {
+            fail(helper, "legacy empty Entries must not create an auto entry", POS);
+        } else if (!loaded.isDisabled(pos, contentsId)) {
+            fail(helper, "legacy DisabledEntries disappeared on load when Entries was empty", POS);
+        } else if (!loaded.disabledPositions().contains(pos)) {
+            fail(helper, "legacy disabled position missing after load", POS);
         }
         helper.succeed();
     }

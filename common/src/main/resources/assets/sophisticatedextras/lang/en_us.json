@@ -17,5 +17,7 @@
   "gui.sophisticatedextras.controller_list.sort.mod": "MOD",
   "gui.sophisticatedextras.controller_list.sort.ascending": "Ascending",
   "gui.sophisticatedextras.controller_list.sort.descending": "Descending",
-  "upgrade_group.sophisticatedextras.compost": "Compost Upgrades"
+  "upgrade_group.sophisticatedextras.compost": "Compost Upgrades",
+  "gui.sophisticatedextras.item_display.auto_on": "Auto Display: On",
+  "gui.sophisticatedextras.item_display.auto_off": "Auto Display: Off"
 }

@@ -1,6 +1,8 @@
 package com.kuronami.sophisticatedextras;
 
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
+import net.p3pp3rf1y.sophisticatedcore.settings.itemdisplay.ItemDisplaySettingsContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.filter.FilterUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.magnet.MagnetUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.magnet.MagnetUpgradeWrapper;
@@ -36,6 +38,25 @@ public final class MixinState {
     public interface StorageExternalHandlerMarker {
     }
 
+    /** {@code ItemDisplaySettingsContainerMixin} の目印。 */
+    public interface ItemDisplayPacketMarker {
+    }
+
+    /** {@code SettingsContainerMenuMixin} の目印。 */
+    public interface SettingsMenuSyncMarker {
+    }
+
+    /**
+     * {@code SettingsContainerMenu} が持つ自動ラベル表示の同期状態。mixin パッケージ配下に置くと
+     * Mixin が直接参照を禁じるため、目印と同じくここに置く。
+     */
+    public interface AutoDisplaySyncState {
+
+        boolean sophisticatedextras$isAutoDisplayDisabled();
+
+        void sophisticatedextras$setAutoDisplayDisabled(boolean disabled);
+    }
+
     private MixinState() {
     }
 
@@ -57,5 +78,13 @@ public final class MixinState {
 
     public static boolean storageExternalHandlerApplied() {
         return StorageExternalHandlerMarker.class.isAssignableFrom(StorageBlockEntity.class);
+    }
+
+    public static boolean itemDisplayPacketApplied() {
+        return ItemDisplayPacketMarker.class.isAssignableFrom(ItemDisplaySettingsContainer.class);
+    }
+
+    public static boolean settingsMenuSyncApplied() {
+        return SettingsMenuSyncMarker.class.isAssignableFrom(SettingsContainerMenu.class);
     }
 }

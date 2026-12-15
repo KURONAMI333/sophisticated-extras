@@ -33,6 +33,12 @@ import java.util.UUID;
  */
 public final class AutoDisplayFeature {
 
+    /** 設定画面のトグルボタンから送る、自動ラベル表示を止めるかどうかのキー。 */
+    public static final String AUTO_DISPLAY_DISABLED_TAG = "sophisticatedextras_auto_display_disabled";
+
+    /** {@code ClientboundContainerSetDataPacket} で使うデータ ID（{@code short} 範囲内）。 */
+    public static final int SYNC_DATA_ID = 30142;
+
     private static final IStorageDisplayAccess STORAGE = Services.load(IStorageDisplayAccess.class);
 
     private static final Set<BlockEntity> PENDING =
@@ -65,6 +71,52 @@ public final class AutoDisplayFeature {
             return;
         }
         PENDING.add(blockEntity);
+    }
+
+    /** 自動ラベル表示の対象になる箱か。 */
+    public static boolean isSupported(BlockEntity blockEntity) {
+        return blockEntity != null && STORAGE.isSupported(blockEntity);
+    }
+
+    /** この箱で自動ラベル表示がオフにされているか。 */
+    public static boolean isAutoDisplayDisabled(ServerLevel level, BlockEntity blockEntity) {
+        if (!isSupported(blockEntity)) {
+            return false;
+        }
+        Optional<UUID> contentsId = STORAGE.contentsId(blockEntity);
+        return contentsId.isPresent()
+                && AutoDisplaySavedData.get(level).isDisabled(blockEntity.getBlockPos(), contentsId.get());
+    }
+
+    /**
+     * 設定画面のトグルから自動ラベル表示のオン・オフを切り替える。オフにした時は
+     * 現在の自動選択をその場で外し、オンに戻した時はその場で一番多いアイテムを選び直す。
+     */
+    public static void setAutoDisplayDisabled(ServerLevel level, BlockEntity blockEntity, boolean disabled) {
+        if (!Services.PLATFORM.isAutoDisplayEnabled() || !isSupported(blockEntity)) {
+            return;
+        }
+        Optional<UUID> contentsId = STORAGE.contentsId(blockEntity);
+        if (contentsId.isEmpty()) {
+            return;
+        }
+        BlockPos pos = blockEntity.getBlockPos();
+        boolean previousApplying = applying;
+        applying = true;
+        try {
+            AutoDisplaySavedData data = AutoDisplaySavedData.get(level);
+            if (disabled) {
+                data.setDisabled(pos, contentsId.get(), true);
+                for (int slot : new ArrayList<>(STORAGE.displaySlots(blockEntity))) {
+                    STORAGE.unselectSlot(blockEntity, slot);
+                }
+            } else {
+                data.setDisabled(pos, contentsId.get(), false);
+                update(level, blockEntity);
+            }
+        } finally {
+            applying = previousApplying;
+        }
     }
 
     /** サーバー tick の終わりに1回呼ぶ。 */
@@ -112,7 +164,12 @@ public final class AutoDisplayFeature {
 
         // 中身の識別が取れない時は、記録も表示も変えずにそのまま止める。
         // 以前はここで記録だけ消え、次回から手選択扱いになって自動が止まっていた。
-        if (STORAGE.contentsId(blockEntity).isEmpty()) {
+        Optional<UUID> contentsId = STORAGE.contentsId(blockEntity);
+        if (contentsId.isEmpty()) {
+            return;
+        }
+        // 自動ラベル表示をオフにした箱は、記録も表示も変えずにそのまま止める。
+        if (data.isDisabled(pos, contentsId.get())) {
             return;
         }
 
@@ -155,10 +212,6 @@ public final class AutoDisplayFeature {
             STORAGE.selectSlot(blockEntity, chosen);
         }
 
-        Optional<UUID> contentsId = STORAGE.contentsId(blockEntity);
-        if (contentsId.isEmpty()) {
-            return;
-        }
         data.put(pos, contentsId.get(), List.of(chosen));
     }
 
@@ -170,6 +223,11 @@ public final class AutoDisplayFeature {
         for (BlockPos recorded : data.positions()) {
             if (level.hasChunkAt(recorded) && level.getBlockEntity(recorded) == null) {
                 data.remove(recorded);
+            }
+        }
+        for (BlockPos recorded : data.disabledPositions()) {
+            if (level.hasChunkAt(recorded) && level.getBlockEntity(recorded) == null) {
+                data.removeDisabled(recorded);
             }
         }
     }

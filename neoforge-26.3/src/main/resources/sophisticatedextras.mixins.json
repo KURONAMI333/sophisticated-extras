@@ -9,11 +9,15 @@
     "MagnetContainerPacketMixin",
     "FilterContainerPacketMixin",
     "StorageExternalHandlerMixin",
-    "ChestAutoMergeMixin"
+    "ChestAutoMergeMixin",
+    "ItemDisplaySettingsContainerMixin",
+    "SettingsContainerMenuMixin",
+    "AbstractContainerMenuMixin"
   ],
   "client": [
     "MagnetUpgradeTabMixin",
-    "FilterUpgradeTabMixin"
+    "FilterUpgradeTabMixin",
+    "ItemDisplaySettingsTabMixin"
   ],
   "server": [],
   "injectors": {

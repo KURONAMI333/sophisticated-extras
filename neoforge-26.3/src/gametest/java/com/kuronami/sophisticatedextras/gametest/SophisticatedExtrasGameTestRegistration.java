@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
  * 26.x でのテスト登録。{@link RegisterGameTestsEvent#registerTest} にインスタンスを渡す方式で、
  * 1.21.1 セルのアノテーション（{@code @GameTestHolder} + {@code @GameTest(template=...)}）を置き換える。
  *
- * <p>全 28 件（1.21.1 セルの 26 件に、旧形式の読み込みとレシピ・タグの読み込みを追加）が
+ * <p>全 32 件（1.21.1 セルの 29 件に、旧形式の読み込み2件とレシピ・タグの読み込みを追加）が
  * 同じ構造（{@code sophisticatedextras:empty3x3x3}）を使う。
  * 件数が変わったらこの一覧が正本なので、テストを足したらここにも足す。
  */
@@ -40,8 +40,12 @@ public final class SophisticatedExtrasGameTestRegistration {
         add(event, environment, "switches_to_most_abundant_item", AutoDisplayGameTests::switchesToMostAbundantItem);
         add(event, environment, "keeps_manually_selected_slot", AutoDisplayGameTests::keepsManuallySelectedSlot);
         add(event, environment, "returns_to_auto_when_all_selections_removed", AutoDisplayGameTests::returnsToAutoWhenAllSelectionsRemoved);
+        add(event, environment, "disabled_chest_stays_off_when_items_change", AutoDisplayGameTests::disabledChestStaysOffWhenItemsChange);
+        add(event, environment, "reenabling_restores_most_abundant_item", AutoDisplayGameTests::reenablingRestoresMostAbundantItem);
+        add(event, environment, "replacement_chest_does_not_inherit_disabled_state", AutoDisplayGameTests::replacementChestDoesNotInheritDisabledState);
         add(event, environment, "saved_data_round_trip_keeps_auto_and_manual_distinct", AutoDisplayGameTests::savedDataRoundTripKeepsAutoAndManualDistinct);
         add(event, environment, "legacy_saved_data_format_loads", AutoDisplayGameTests::legacySavedDataFormatLoads);
+        add(event, environment, "legacy_saved_data_with_empty_entries_restores_disabled", AutoDisplayGameTests::legacySavedDataWithEmptyEntriesRestoresDisabled);
         add(event, environment, "ignores_limited_barrel", AutoDisplayGameTests::ignoresLimitedBarrel);
 
         // コンポストアップグレード (CompostUpgradeGameTests)
